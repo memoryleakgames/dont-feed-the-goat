@@ -1,7 +1,7 @@
 {
   "name": "Goat Included",
   "short_name": "Goat Included",
-  "description": "You bought a gold mine online without reading the listing. The goat was included. A silly puzzle game with no clock.",
+  "description": "You’re stuck in a mine with a goat that eats anything. A silly puzzle game with no clock.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#241423",

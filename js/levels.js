@@ -10,9 +10,9 @@
 (function (root) {
   "use strict";
   var LEVELS = [
-    { name: "As Described", items: { pick: 3 },
+    { name: "Dig In", items: { pick: 3 },
       hint: "Tap the pickaxe, then tap the dirt.",
-      done: "The listing said “lots of natural light.” This is where they keep it.",
+      done: "One wall down. The goat did not help.",
       beam: [1.95, 4.05, 3, 4],
       eggs: [["cassette", 1.5, 1.35, .8, -.24], ["fossil", 6.7, 1.45, 1.25, -.05], ["controller", 2.2, 5.85, .85, -.3], ["bone", 6.4, 5.9, .55, .5]],
       map: [
@@ -38,7 +38,7 @@
         "##########"] },
     { name: "Stand Back", items: { dyn: 1 },
       hint: "Dynamite blows a round hole. Where you put it matters.",
-      done: "Load-bearing, schmoad-bearing.",
+      done: "That wall had it coming.",
       beam: [1.05, 3.6, 2, 4],
       eggs: [["vhs", 2.6, 1.0, .72, -.12], ["trophy", 8.1, 1.7, .95, .2], ["bone", 4.9, 5.9, .5, -.4], ["duck", 1.6, 5.85, .75, .15]],
       map: [
@@ -64,7 +64,7 @@
         "##########"] },
     { name: "Hold It", items: { water: 2 },
       hint: "You can splash a little lava. The goat holds a lot more.",
-      done: "That’s one way to add a water feature.",
+      done: "Do not drink that. Any of that.",
       beam: [2.95, 4.95, 1, 3],
       eggs: [["modem", 8.1, .95, .62, .12], ["bone", 1.3, .95, .5, -.5], ["sock", 3.95, 4.95, .85, .2], ["shell", 8.6, 5.3, .5, 0]],
       map: [
@@ -77,7 +77,7 @@
         "##########"] },
     { name: "Lighter Than Air", items: { beans: 1, pick: 1 },
       hint: "Goats climb two blocks. You climb one, unless you had beans for lunch.",
-      done: "Technically, you have now flown first class.",
+      done: "You flew! Please don’t ask how.",
       beam: [1.95, 5.05, 2, 4],
       eggs: [["skate", 3.4, 1.05, .6, -.12], ["fossil", 7.6, 4.35, 1.25, .1], ["cassette", 2.0, 5.85, .75, .2], ["bone", 7.4, 1.05, .5, .6]],
       map: [
@@ -90,7 +90,7 @@
         "##########"] },
     { name: "Gas Leak", items: { beans: 1, dyn: 1 },
       hint: "Goat gas gets everywhere, and it does not like sparks.",
-      done: "The canary has filed a complaint.",
+      done: "It smells like victory. And beans.",
       eggs: [["hourglass", 8.6, 1.95, .85, .12], ["phone", 1.7, 5.9, .85, -1.2], ["disc", 5.0, 5.9, .75, 0], ["shell", 8.2, 5.85, .5, 0]],
       map: [
         "##########",
@@ -126,9 +126,9 @@
         "#MG.######",
         "##########",
         "##########"] },
-    { name: "The Fine Print", items: { pick: 2, dyn: 1, beans: 1, water: 1 },
-      hint: "Everything you own, in the right order. No pressure, and no clock.",
-      done: "You did it! Seller feedback: “Great buyer. Kept the goat.”",
+    { name: "The Whole Menu", items: { pick: 2, dyn: 1, beans: 1, water: 1 },
+      hint: "Use it all, in the right order. Take your time.",
+      done: "The goat ate everything and it’s still hungry.",
       beam: [.95, 2.95, 3, 4],
       eggs: [["alien", 2.0, 1.35, 1.05, .5], ["modem", 4.7, 1.45, .62, -.1], ["skate", 8.6, 3.5, .6, 1.3], ["disc", 1.5, 5.85, .75, 0]],
       map: [
@@ -140,9 +140,9 @@
         "###llll###",
         "##########"] },
     // ---------- mine 2 ----------
-    { name: "Cold Open", items: { hot: 2 },
+    { name: "Brain Freeze", items: { hot: 2 },
       hint: "Ice doesn’t chip and it doesn’t break. It melts, though.",
-      done: "The listing called it “climate controlled.”",
+      done: "So this is where all the snow days went.",
       beam: [4.95, 6.95, 4, 4],
       eggs: [["icepop", 2.4, 2.3, 1.0, 0.3], ["mitten", 7.3, 2.0, 0.9, -0.25], ["fossil", 4.7, 5.85, 1.1, 0.05], ["bone", 8.5, 5.9, 0.5, 0.4]],
       map: [
@@ -168,7 +168,7 @@
         "##########"] },
     { name: "Heads Up", items: { gum: 1, pick: 2 },
       hint: "Loose boulders drop when you dig under them. Gum holds them up.",
-      done: "Structural gum. The inspector had questions.",
+      done: "That boulder is now 10% gum.",
       eggs: [["pager", 3.0, 1.6, 0.7, -0.2], ["trophy", 7.8, 1.8, 0.95, 0.2], ["duck", 2.2, 5.85, 0.75, 0.1], ["cassette", 6.5, 5.85, 0.75, -0.2]],
       map: [
         "##########",
@@ -193,7 +193,7 @@
         "##########"] },
     { name: "Cork It", items: { hot: 1, pick: 1 },
       hint: "What’s under that boulder is the interesting part.",
-      done: "You put a cork in it. Nobody has ever thanked you for that before.",
+      done: "Plop! One cork, extra large.",
       beam: [1.95, 3.95, 3, 3],
       eggs: [["vhs", 7.6, 1.7, 0.72, 0.15], ["yoyo", 3.4, 1.1, 0.75, 0.4], ["modem", 2.6, 5.4, 0.62, -0.1], ["shell", 8.3, 5.85, 0.5, 0]],
       map: [
@@ -206,7 +206,7 @@
         "##########"] },
     { name: "Afterburner", items: { beans: 1, hot: 1 },
       hint: "Beans and hot sauce don’t get along in there. Stay close to the goat.",
-      done: "Thank you for flying coach. The goat has kept the snacks.",
+      done: "Thank you for flying Goat Air.",
       beam: [1.05, 2.95, 4, 4],
       eggs: [["skate", 3.0, 1.9, 0.6, -0.12], ["fossil", 6.0, 2.0, 1.3, -0.06], ["disc", 1.4, 6.0, 0.75, 0], ["lamp", 1.2, 1.7, 1.0, -0.2]],
       map: [
@@ -219,7 +219,7 @@
         "###llll###"] },
     { name: "Party Trick", items: { beans: 1, gum: 1 },
       hint: "Beans make gas and gum makes bubbles. Check which way the goat faces.",
-      done: "Available for birthdays. Not recommended for birthdays.",
+      done: "Best birthday balloon ever. Worst smell.",
       eggs: [["phone", 5.7, 4.6, 0.95, 1.2], ["hourglass", 8.2, 4.8, 0.85, 0.15], ["pizza", 6.6, 1.0, 0.65, 0.2], ["bone", 2.0, 5.8, 0.5, -0.4]],
       map: [
         "##########",
@@ -243,7 +243,7 @@
         "##########"] },
     { name: "Slow Burn", items: { beans: 1, hot: 1 },
       hint: "Beans and hot sauce again. They don’t have to be the same meal.",
-      done: "Two courses, one evacuation.",
+      done: "First the stink, then the spark.",
       eggs: [["petegg", 5.4, 4.4, 0.8, 0.2], ["cassette", 7.9, 4.5, 0.75, -0.2], ["sock", 3.0, 5.8, 0.8, 0.2], ["icepop", 6.2, 0.95, 0.8, 1.2]],
       map: [
         "##########",
@@ -269,7 +269,7 @@
     // ---------- mine 3 ----------
     { name: "Strong Attraction", items: { mag: 2 },
       hint: "Magnets pull metal crates. Crates fill holes.",
-      done: "You have a magnetic personality. It’s mostly the magnet.",
+      done: "You’re so attractive! It’s the magnet.",
       eggs: [["gear", 2.3, 1.5, 1.1, 0.1], ["wrench", 7.0, 1.4, 1.0, 1.1], ["disc", 5.0, 5.0, 0.75, 0], ["bone", 8.3, 5.5, 0.5, 0.4]],
       map: [
         "##########",
@@ -293,7 +293,7 @@
         "##########"] },
     { name: "Hang In There", items: { rope: 1 },
       hint: "Rope hangs down a drop, and you can climb it. The goat has its own ideas.",
-      done: "Just like the poster in the dentist’s office.",
+      done: "The goat took the easy way down.",
       beam: [4.0, 7.9, 3, 3],
       eggs: [["wrench", 5.9, 1.3, 1.0, 1.3], ["lamp", 1.5, 4.0, 1.1, -0.15], ["gear", 6.6, 5.3, 1.2, 0], ["phone", 8.4, 1.5, 0.85, 0.3]],
       map: [
@@ -306,7 +306,7 @@
         "##########"] },
     { name: "Long Story", items: { rope: 2 },
       hint: "Feed the goat some rope and see what its tongue does.",
-      done: "A vet would have questions. So would a record book.",
+      done: "That is a world record. Nobody wants to measure it.",
       beam: [1.05, 3.95, 4, 4],
       eggs: [["skate", 3.0, 2.0, 0.6, 0.15], ["wrench", 7.0, 2.1, 1.0, -1.0], ["bone", 2.2, 5.9, 0.5, 0.3], ["yoyo", 7.3, 5.85, 0.7, 0]],
       map: [
@@ -319,7 +319,7 @@
         "##########"] },
     { name: "Watering Hole", items: { rope: 1, water: 1 },
       hint: "The rope goes all the way down. So does the lava.",
-      done: "Technically, that was a spa.",
+      done: "The world’s hottest hot tub.",
       beam: [4.0, 7.9, 2, 2],
       eggs: [["hourglass", 6.2, 4.4, 0.95, 0.15], ["gear", 8.2, 4.9, 1.1, 0.2], ["duck", 1.5, 2.95, 0.7, 0.1], ["controller", 6.3, 0.95, 0.75, -0.2]],
       map: [
@@ -332,7 +332,7 @@
         "##########"] },
     { name: "Moving Day", items: { mag: 1, dyn: 1 },
       hint: "One crate, one pit, one rock in the way.",
-      done: "And you didn’t even have to buy anyone pizza.",
+      done: "Heavy lifting, zero lifting.",
       eggs: [["pizza", 7.4, 1.4, 0.75, 0.3], ["trophy", 6.2, 5.1, 0.95, -0.2], ["wrench", 1.6, 1.5, 1.0, 0.6], ["shell", 1.6, 5.2, 0.5, 0]],
       map: [
         "##########",
@@ -355,9 +355,9 @@
         "##MG.o..##",
         "####l#####",
         "##########"] },
-    { name: "Shipping and Handling", items: { hot: 1, mag: 1, beans: 1 },
-      hint: "Your crates have shipped. They’re just frozen in transit.",
-      done: "Arrived damaged. Five stars.",
+    { name: "Frozen Crates", items: { hot: 1, mag: 1, beans: 1 },
+      hint: "Two crates, stuck behind ice. You need both of them.",
+      done: "Two crates delivered, by goat butt.",
       beam: [1.05, 2.95, 1, 3],
       eggs: [["modem", 7.1, 1.4, 0.65, 0.1], ["wrench", 7.4, 5.3, 1.0, 1.2], ["petegg", 1.6, 5.4, 0.75, -0.2], ["pager", 5.0, 5.8, 0.65, 0.2]],
       map: [
@@ -368,9 +368,9 @@
         "###ll#####",
         "##########",
         "##########"] },
-    { name: "Pickup Only", items: { rope: 1, beans: 1, dyn: 1 },
+    { name: "Lost and Found", items: { rope: 1, beans: 1, dyn: 1 },
       hint: "You two got separated. Find the goat, then find a way up.",
-      done: "No delivery. No refunds. One goat.",
+      done: "You found your goat! Sorry about that.",
       beam: [2.1, 6.9, 5, 5],
       eggs: [["lamp", 5.0, 2.2, 1.2, 0.15], ["alien", 8.3, 4.3, 1.05, -0.3], ["gear", 1.1, 4.2, 0.95, 0.1], ["sock", 5.0, 0.9, 0.6, 1.2]],
       map: [
@@ -381,9 +381,9 @@
         "##.###r###",
         "##..G..###",
         "##########"] },
-    { name: "All Sales Final", items: { rope: 1, hot: 1, mag: 1, beans: 2 },
+    { name: "Full Stomach", items: { rope: 1, hot: 1, mag: 1, beans: 2 },
       hint: "Last one. Use everything, including the goat.",
-      done: "The buyer and the goat have left the premises.",
+      done: "You did it! The goat would like dessert.",
       beam: [1.05, 3.0, 3, 3],
       eggs: [["fossil", 3.2, 1.5, 1.4, -0.06], ["wrench", 7.4, 5.2, 1.0, -0.9], ["duck", 1.7, 5.5, 0.8, 0.15], ["vhs", 3.7, 5.95, 0.6, -0.1]],
       map: [

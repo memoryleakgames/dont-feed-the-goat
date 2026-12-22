@@ -1,6 +1,6 @@
 # Goat Included
 
-You bought a gold mine online without reading the listing. The goat was included.
+You’re stuck in a mine with a goat that eats anything. Feed it dynamite, beans and hot sauce to get out.
 
 A side-view puzzle game with no clock and unlimited undo. Get yourself and the goat to the flag. Every supply does one thing in your hands and something else in the goat. Mine 1 has ten levels, each with one optional gold nugget.
 

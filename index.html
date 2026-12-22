@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Goat Included · MemoryLeak Games</title>
-<meta name="description" content="You bought a gold mine online without reading the listing. The goat was included. A calm, silly puzzle game with no clock and unlimited undo. Free in your browser.">
+<meta name="description" content="You’re stuck in a mine with a goat that eats anything. Feed it dynamite, beans and hot sauce to get out. A calm, silly puzzle game with no clock and unlimited undo. Free in your browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://memoryleakgames.com/goat-included/">
 <meta property="og:title" content="Goat Included">
-<meta property="og:description" content="Gold mine for sale. As is. No returns.">
+<meta property="og:description" content="The goat eats anything. That’s how you got stuck. It’s also how you get out.">
 <meta property="og:image" content="https://memoryleakgames.com/goat-included/images/social-card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -50,7 +50,7 @@
   <canvas id="tc" aria-hidden="true"></canvas>
   <div class="tbox">
     <h1 class="logo"><span>Goat</span> <span>Included</span></h1>
-    <p>Gold mine for sale. As is. No returns.</p>
+    <p>It eats anything. Stand back.</p>
     <div class="col">
       <button id="tplay" type="button" class="bt go" data-ml-default>Dig in</button>
       <div class="row"><button id="tlev" type="button" class="bt">Levels</button><button id="thelp" type="button" class="bt">How to play</button><button id="tset" type="button" class="bt">Settings</button></div>
@@ -58,15 +58,10 @@
   </div>
 </section>
 
-<section id="story" class="sheet" hidden role="dialog" aria-modal="true" aria-label="How you got here"><div class="in">
-  <div class="card ad" data-card>
-    <canvas id="photo" role="img" aria-label="The photo from the listing: a mine, badly lit, with most of a goat in the way"></canvas>
-    <div><h2>Gold mine, $200 OBO</h2><p class="dim">Posted 3:12 a.m. · 0 people are watching this</p><p>Lightly used. Lots of natural light. Some gold left, probably. As is, no returns, please stop asking questions.</p><p><b>Goat included.</b></p></div>
-  </div>
-  <div class="card chat" data-card hidden><p class="me">hi is this still available</p><p>yes</p><p class="me">what does “goat included” mean</p><p>yes</p><p class="me">ok sending the money</p><p>no returns</p></div>
-  <div class="card" data-card hidden><h2>So here you are.</h2><p>You drove four hours. You walked in. The entrance fell down behind you, very politely, like it had been waiting.</p><p>You have a few supplies and one goat. It has already eaten the map.</p><p><b>Get both of you to the flag.</b></p></div>
-  <div class="row"><button id="snext" type="button" class="bt go" data-ml-default>Next</button><button id="sskip" type="button" class="bt" data-ml-back>Skip</button></div>
-</div></section>
+<section id="story" class="full" hidden role="dialog" aria-modal="true" aria-label="How you got here: the goat ate some dynamite, burped, and the way out caved in">
+  <canvas id="sc" aria-hidden="true"></canvas>
+  <div class="sbox"><p id="scap" class="big" hidden>Get out together!</p><button id="snext" type="button" class="bt" data-ml-default>Skip</button></div>
+</section>
 
 <section id="menu" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Menu"><div class="in">
   <div class="top"><h2>Taking a break</h2><button type="button" class="x" data-ml-back data-close aria-label="Close">×</button></div>

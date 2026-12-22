@@ -4,7 +4,7 @@
   const GI = window.GI, R = GI.rules, LV = GI.LEVELS, FX = GI.fx, snd = GI.snd, A = GI.actors, set = ML.input.settings;
   const $ = (id) => document.getElementById(id), now = () => performance.now() / 1000;
   const ORDER = ["pick", "dyn", "beans", "water", "hot", "gum", "mag", "rope"], NAME = { pick: "Pickaxe", dyn: "Dynamite", beans: "Beans", water: "Water", hot: "Hot sauce", gum: "Gum", mag: "Magnet", rope: "Rope" };
-  const MINES = ["Mine 1: the bargain", "Mine 2: the cold one", "Mine 3: the old machine room"], PER = 10;
+  const MINES = ["Mine 1: the hungry one", "Mine 2: the cold one", "Mine 3: the old machine room"], PER = 10;
   const TIP = {
     pick: "Tap dirt to chip it, or tap the goat to feed it.", dyn: "Tap a glowing spot to blow it up, or tap the goat to feed it.",
     beans: "Tap yourself to eat the beans, or tap the goat to feed it.", water: "Tap lava to cool a little, or tap the goat to feed it.",
@@ -339,7 +339,7 @@
     const has = (t) => ev && ev.some((e) => e.t === t);
     if (S.flat) msg(S.lost === "k" ? "The goat is fine, just flatter. Undo and try something else." : "You’re fine, just flatter. Undo and try something else.");
     else if (S.lost) msg(S.lost === "k" ? "The goat is fine, just crispy. Undo and try something else." : "You’re fine, just crispy. Undo and try something else.");
-    else if (has("wait")) msg("You made it, but the goat can’t get to the flag. You bought it. It’s coming.");
+    else if (has("wait")) msg("You made it, but the goat can’t get to the flag. You’re not leaving without it.");
     else if (S.belly.length) msg(S.belly.length === 2 ? "The goat is full. Oh no." : "Something is rumbling in there. Press “Let it rip!” when you’re ready.");
     else if (S.wait) msg(`The gold is in the goat. It’ll be out in ${S.wait === 1 ? "one more turn" : S.wait + " turns"}. Walking counts.`);
     else if (S.full) msg(opts().length ? "You’re full of beans. Tap the glowing ledge to float up to it." : "You’re full of beans. Walk next to a ledge that’s too high to climb.");
@@ -390,9 +390,9 @@
   function ending(m) { // the card after each mine
     const all = m === MINES.length - 1, n = goldCount(m);
     $("etitle1").textContent = all ? "You’re out! For good!" : "You’re out!";
-    $("etext").textContent = [`You and the goat made it through all ten levels, with ${n} of 10 nuggets. After fees, that comes to about eleven dollars.`, `You’re both a little frosty, with ${n} of 10 nuggets from this mine. The goat has asked for more hot sauce.`, `Three mines, thirty levels and ${goldCount()} of 30 nuggets. After fees, that almost covers what you paid.`][m];
-    $("emore").innerHTML = ["You check the listing again. In very small print, it says <b>“1 of 3.”</b>", "You check the listing again. <b>“2 of 3.”</b> The photo of the last one is just a crate with a tarp on it.", "You put the mines back up for sale. A message comes in right away: <b>“hi is the goat still included”</b>"][m];
-    $("elast").textContent = ["", "", "You look at the goat. The goat looks at you. It’s eating the listing. “No,” you type."][m]; $("elast").hidden = !all;
+    $("etext").textContent = [`You and the goat made it through all ten levels, with ${n} of 10 gold nuggets.`, `You’re both a little frosty, with ${n} of 10 gold nuggets from this mine.`, `Three mines, thirty levels and ${goldCount()} of 30 gold nuggets.`][m];
+    $("emore").innerHTML = ["Fresh air! Sunshine! Then the goat smells something. It’s hot sauce. It runs into <b>another mine.</b>", "You’re nearly home when the goat stops. Something shiny! It runs into <b>one more mine.</b>", "You sit down for a nice, quiet lunch."][m];
+    $("elast").textContent = all ? "The goat ate it." : ""; $("elast").hidden = !all;
     $("enext").textContent = all ? "Title screen" : `On to mine ${m + 2}`; $("enext").onclick = () => (all ? toTitle() : start(lv + 1)); $("etitle").hidden = all;
   }
 
@@ -473,10 +473,8 @@
   function start(i, moves) { shut(); $("title").hidden = true; document.body.classList.remove("at-title"); load(i, moves); menus(); if (document.activeElement) document.activeElement.blur(); }
   function toTitle() { run++; busy = false; shut(); $("win").hidden = true; $("title").hidden = false; document.body.classList.add("at-title"); titleUI(); titleScene(); menus(); }
   function titleUI() { $("tplay").textContent = data.done.length || data.moves.length || data.lv ? "Keep digging" : "Dig in"; }
-  function resume() { snd.wake(); if (!data.story) { card = 0; cards(); show("story"); photo(); } else start(data.lv, data.moves); }
-  let card = 0;
-  function cards() { document.querySelectorAll("[data-card]").forEach((c, i) => (c.hidden = i !== card)); $("snext").textContent = card === 2 ? "Start digging" : "Next"; }
-  function storyDone() { data.story = true; save(); start(data.lv, data.moves); }
+  function resume() { snd.wake(); if (!data.story) { show("story"); tale.start(); } else start(data.lv, data.moves); }
+  function storyDone() { if (tale.age() < .6) return; FX.clear(); data.story = true; save(); start(data.lv, data.moves); }
   function pause() { if (openSheet()) return shut(), menus(); if (!$("title").hidden) return; if (sel) return pick(sel); show("menu"); $("mlv").textContent = `Mine ${LV[lv].mine + 1}, level ${lv % PER + 1}: ${LV[lv].name}`; $("mre").disabled = !hist.length; $("mskip").disabled = lv >= LV.length - 1; }
 
   // ---------- title picture ----------
@@ -495,7 +493,58 @@
     if (!still() && t % 11 > 9.6) { if (tg.do !== "burp") acting(tg, "burp", 1.4); tm.do = "whoa"; } else { tg.do = "idle"; tm.do = "idle"; }
     put(tm, 5 - gap * tz); put(tg, 5 + gap * tz * .85); c.setTransform(1, 0, 0, 1, 0, 0);
   }
-  function photo() { const c = $("photo"), r = c.getBoundingClientRect(), w = Math.max(200, Math.round(r.width * 2)), h = Math.max(120, Math.round(r.height * 2)), k = backdrop(c, w, h, 1.1), x = c.getContext("2d"), g = puppet("goat", [0, 0]), z = Math.min(w, h * 1.25) * .8; x.setTransform(z, 0, 0, z, w * .36, h * 1.32); g.x = -.5; g.y = -1; A.draw(x, g, 1, false, true); x.setTransform(1, 0, 0, 1, 0, 0); const v = x.createRadialGradient(w * .6, h * .4, h * .1, w * .6, h * .4, w * .75); v.addColorStop(0, "#fff6d055"); v.addColorStop(1, "#1a0e1999"); x.fillStyle = v; x.fillRect(0, 0, w, h); void k; }
+
+  // ---------- the opening cartoon: how the goat got you both stuck. No reading needed. ----------
+  const tale = (() => {
+    const MAP = { map: ["##########", "##########", "#........#", "#........#", "#X.......#", "##########", "##########"], eggs: [["fossil", 6.9, 6.0, 1.1, -.05], ["duck", 2.4, 5.9, .7, .15], ["cassette", 3.4, 1.1, .75, -.2], ["bone", 7.6, .9, .5, .5]] };
+    const GOAT = 5.75, back = document.createElement("canvas");
+    let m, k, t0 = 0, next = 0, sticks, rocks, dim, k0 = 1, ox = 0, oy = 0, size = "", jolt = 0;
+    const go = (a, x, from, to) => (t) => { const u = Math.max(0, Math.min(1, (t - from) / (to - from))), x0 = a.x0 ?? (a.x0 = a.x); a.x = x0 + (x - x0) * u; if (u >= 1) { a.x0 = undefined; if (a.do === "walk") a.do = "idle"; return true; } };
+    let moves = [];
+    const walk = (a, x, dur) => { acting(a, "walk"); a.x0 = undefined; const t = age(); moves.push(go(a, x, t, t + dur)); };
+    const bite = (n) => { sticks = n; acting(k, "eat", .95); snd.munch(); FX.say("nom nom", k.x + .7, 3.7, "#ffe9b8"); };
+    const STEPS = [
+      [.1, () => { walk(m, 3.4, 2); walk(k, GOAT, 2.7); }],
+      [.5, () => snd.clop()], [.9, () => snd.step()], [1.3, () => snd.clop()], [1.7, () => snd.step()], [2.1, () => snd.clop()], [2.5, () => snd.clop()],
+      [3.3, () => bite(2)], [3.9, () => acting(m, "whoa")], [4.2, () => { k.plump = 1; bite(1); }], [5.1, () => { k.plump = 2; bite(0); }],
+      [6.1, () => { acting(k, "swell", 1.2); snd.rumble(); FX.say("uh oh", k.x + .5, 3.7, "#ffb13d"); }],
+      [6.8, () => { k.f = -1; snd.rumble(); }], [7.1, () => acting(m, "duck")],
+      [7.3, () => { acting(k, "burp", 1.5); }],
+      [7.85, () => { const p = A.spot(k, "mouth", false); snd.burp(); snd.big(); FX.say("BUUUUUURP!", 5, 2.9, "#ffb13d", 1.5); FX.burp(p[0], p[1], -1, 4.3); k.plump = 0; jolt = .3; m.crispy = true; input.rumble(undefined, 400, 1); }],
+      [8.4, () => { snd.boom(); [[1, 4], [2, 4], [1, 3], [2, 3], [1, 2]].forEach(([x, y], i) => rocks.push({ x, y, at: age() + i * .16 })); }],
+      [9.6, () => { acting(m, "crispy", .1); FX.smoke(m, 3); }], [10.1, () => { k.do = "idle"; snd.baa(); FX.say("meh", k.x + .5, 3.7, "#fff"); }],
+      [11, () => done()],
+    ];
+    const age = () => now() - t0;
+    function done() { next = STEPS.length; $("scap").hidden = false; $("snext").textContent = "Start digging"; $("snext").classList.add("go"); }
+    function start() { t0 = now(); next = 0; moves = []; rocks = []; sticks = 3; dim = 0; jolt = 0; size = ""; m = puppet("man", [1, 4]); k = puppet("goat", [.9, 4]); FX.clear(); $("scap").hidden = true; $("snext").textContent = "Skip"; $("snext").classList.remove("go"); }
+    function fit() {
+      const c = $("sc"), dp = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dp), h = Math.round(innerHeight * dp);
+      if (size === w + "x" + h) return;
+      size = w + "x" + h; c.width = back.width = w; c.height = back.height = h; k0 = Math.min(w / 8.5, h / (w > h ? 5.1 : 6)); ox = w / 2 - 5 * k0; oy = h * (w > h ? .8 : .56) - 5 * k0;
+      const x = back.getContext("2d"); x.setTransform(k0, 0, 0, k0, ox, oy); GI.mine.scene(x, MAP, k0, [-ox / k0, -oy / k0, w / k0, h / k0]); FX.top = -oy / k0;
+    }
+    function props(c) {
+      const wood = GI.mine.board, b = GI.iconImg("beans"), d = GI.iconImg("dyn");
+      wood(4.72, 3.9, .13, 1.1, c); wood(4.12, 2.72, 1.33, 1.28, c); c.strokeStyle = "#2b1a30"; c.lineWidth = .05; c.strokeRect(4.12, 2.72, 1.33, 1.28); // the sign nobody reads
+      c.fillStyle = "#fff6e0"; c.fillRect(4.22, 2.82, 1.13, 1.08);
+      if (b.complete) c.drawImage(b, 4.52, 2.85, .54, .57); c.strokeStyle = "#d8322f"; c.lineWidth = .08; c.beginPath(); c.arc(4.79, 3.14, .29, 0, 7); c.moveTo(4.59, 2.94); c.lineTo(4.99, 3.34); c.stroke();
+      c.save(); c.scale(.01, .01); c.font = "800 17px Nunito,sans-serif"; c.textAlign = "center"; c.fillStyle = "#2b1a30"; c.fillText("DO NOT FEED", 478.5, 364, 106); c.fillText("THE GOAT", 478.5, 382, 106); c.restore();
+      if (d.complete) for (let i = 0; i < sticks; i++) c.drawImage(d, 7.12 + [0, .5, .25][i], 3.84 - (i === 2 ? .2 : 0), .62, .65);
+      wood(7.1, 4.3, 1.2, .7, c); c.lineWidth = .05; c.strokeStyle = "#2b1a30"; c.strokeRect(7.1, 4.3, 1.2, .7); c.beginPath(); c.moveTo(7.1, 4.65); c.lineTo(8.3, 4.65); c.stroke();
+    }
+    function draw() {
+      fit(); const t = age(), T0 = now(), quiet = still(), c = $("sc").getContext("2d");
+      while (next < STEPS.length && t >= STEPS[next][0]) STEPS[next++][1]();
+      moves = moves.filter((f) => !f(t));
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back, 0, 0); c.setTransform(k0, 0, 0, k0, ox, oy);
+      if (jolt > 0) { if (set.get().shake && !quiet) c.translate((Math.random() - .5) * jolt, (Math.random() - .5) * jolt); jolt = Math.max(0, jolt * .94 - .003); }
+      props(c);
+      for (const r of rocks) { const u = (t - r.at) / .4; if (u < 0) continue; if (u >= 1 && !r.hit) { r.hit = true; snd.thud(); FX.dust([[r.x, r.y]], "#8fa9ba"); jolt = .2; } GI.mine.piece(c, "r", r.x, r.y - 3 * (1 - Math.min(1, u) ** 2)); }
+      A.draw(c, m, T0, false, quiet); A.draw(c, k, T0, false, quiet); FX.draw(c, T0);
+    }
+    return { start, draw, age, get step() { return next; } };
+  })();
 
   // ---------- the panel ----------
   const lab = (k, n) => GI.icon(k) + "<span>" + n + "</span>";
@@ -558,7 +607,7 @@
   on("wnext", next); on("wagain", restart0); on("wback", undo);
   function restart0() { load(lv); menus(); }
   on("tplay", resume); on("tlev", () => { levelTiles(); show("levels"); }); on("thelp", help); on("tset", () => show("settings"));
-  on("snext", () => { if (card === 2) storyDone(); else { card++; cards(); snd.put(); } }); on("sskip", storyDone);
+  on("snext", storyDone);
   on("mskip", () => { data.open = Math.max(data.open, lv + 1); start(lv + 1); msg("Skipped. The goat won’t tell anyone."); }); on("mlev", () => { levelTiles(); show("levels"); }); on("mhelp", help); on("mset", () => show("settings")); on("mquit", toTitle); on("mre", () => { shut(); restart(); menus(); });
   on("elev", () => { levelTiles(); show("levels"); }); on("etitle", toTitle);
   let sure = 0; on("wipe", () => { if (!sure) { sure = setTimeout(() => { sure = 0; $("wipe").textContent = "Start over from level 1"; }, 4000); $("wipe").textContent = "Erase everything? Tap again"; return; } clearTimeout(sure); sure = 0; $("wipe").textContent = "Start over from level 1"; data = fresh(); save(); toTitle(); });
@@ -575,11 +624,12 @@
     if (document.hidden) return;
     if (!busy && !FX.busy && ms - last < 30) return; // half speed when nothing much is happening
     last = ms;
-    if (!$("title").hidden) drawTitle(now());
+    if (!$("story").hidden) tale.draw();
+    else if (!$("title").hidden) drawTitle(now());
     else if (S && V) { board(now()); if (V.fuse && V.fuse.im) { const { im, p, u } = V.fuse, c = c2.getContext("2d"), z = .8 + Math.sin(u * 40) * .06; c.drawImage(im, p[0] + .5 - z / 2, p[1] + .5 - z / 2, z, z * 1.04); } }
   }
 
-  GI.game = { act: doAct, load, undo, tap, start, get S() { return S; }, get busy() { return busy; }, get aimed() { return opts()[cur]; }, set fast(v) { fast = v; }, get data() { return data; }, get view() { return { T, at: W0, mode, V }; } };
+  GI.game = { act: doAct, load, undo, tap, start, get S() { return S; }, get busy() { return busy; }, tale, get aimed() { return opts()[cur]; }, set fast(v) { fast = v; }, get data() { return data; }, get view() { return { T, at: W0, mode, V }; } };
   document.body.classList.add("at-title"); titleUI(); layout(); menus();
   Promise.all([A.load("hi"), GI.mine.load("fossil", "art/fossil.webp"), GI.mine.load("alien", "art/alien.webp"), document.fonts.load("800 10px Nunito"), document.fonts.load('400 10px "Lilita One"')]).then(() => { titleScene(); if (S) scene(); document.documentElement.dataset.ready = "1"; });
   Object.keys(NAME).forEach(GI.iconImg);

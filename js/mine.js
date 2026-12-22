@@ -77,7 +77,7 @@
   // ---------- the wall ----------
   function walls(seed, view) { // view: the part on screen, which on a sideways phone runs past the board
     const x0 = Math.min(0, view[0]) - .2, x1 = Math.max(10, view[0] + view[2]) + .2, y1 = Math.max(8, view[1] + view[3] + 1);
-    ctx.fillStyle = lit(BANDS[0], .12); ctx.fillRect(x0, Math.min(0, view[1]), x1 - x0, 2);
+    ctx.fillStyle = lit(BANDS[0], .12); ctx.fillRect(x0, Math.min(0, view[1]), x1 - x0, 2 - Math.min(0, view[1]));
     BANDS.forEach((c, i) => {
       const e = (x, o = 0) => BAND_Y[i] + o + Math.sin(x * .75 + i * 1.9 + seed) * .17 + Math.sin(x * 1.9 + i + seed * 2) * .05;
       const P = [];
@@ -151,7 +151,8 @@
   function felt(k) { const im = pics[k]; if (im && im.complete && im.naturalWidth) { const w = im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -w / 2, -.5, w, 1); } }
 
   // ---------- the cave ----------
-  function wood(x, y, w, h) {
+  function wood(x, y, w, h, on) {
+    if (on) ctx = on;
     const c = WOOD, v = h > w;
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); fill(c); ctx.clip();
     ctx.fillStyle = lit(c, .24); v ? ctx.fillRect(x, y, w * .28, h) : ctx.fillRect(x, y, w, h * .3);
@@ -297,7 +298,7 @@
     ctx.strokeStyle = "#263240"; ctx.lineWidth = .035; ctx.strokeRect(x + .2, y + .2, .6, .6); ctx.lineWidth = .055; ctx.lineJoin = "round"; ctx.strokeRect(x + .04, y + .04, .92, .92);
     for (const u of [.125, .875]) for (const v of [.125, .875]) { el(x + u, y + v, .042, .042, "#263240"); el(x + u - .01, y + v - .012, .025, .025, lit(b, .5)); }
   }
-  const PIECE = { i: ice, o: boulder, O: gummed, m: crate };
+  const PIECE = { r(x, y) { ctx.save(); ctx.translate(x - Math.round(x), y); rock(Math.round(x), 0); ctx.restore(); }, i: ice, o: boulder, O: gummed, m: crate };
   function bubble(c, x, y, t, sat, s = 1) { // sat: somebody is on it
     ctx = c; ctx.save(); ctx.translate(x + .5, y + 1); const w = Math.sin(t * 3) * .015; ctx.scale(s * (sat ? 1.16 : 1 + w), s * (sat ? .52 : 1 - w)); ctx.translate(0, -.47);
     ctx.globalAlpha = .82; el(0, 0, .46, .46, "#ff8cc4"); ctx.globalAlpha = 1; ctx.strokeStyle = "#b52f74"; ctx.lineWidth = .04; ctx.stroke(); el(-.16, -.19, .13, .08, "#ffe6f2", -.6); el(-.27, -.02, .035, .05, "#ffe6f2"); ctx.beginPath(); ctx.arc(0, 0, .36, .3, 1.3); ctx.strokeStyle = "#ffc0de"; ctx.lineWidth = .05; ctx.stroke(); ctx.restore();
@@ -343,7 +344,7 @@
   }
 
   GI.mine = {
-    scene, blocks, nugget, flag, bubble, ropes, hs, lit,
+    board: wood, scene, blocks, nugget, flag, bubble, ropes, hs, lit,
     piece(c, k, x, y, turn) { ctx = c; PIECE[k](x, y, turn); }, // one that is on its way somewhere
     clipCave(c) { loops(c, caveLoop); c.clip(); },
     load(k, src) { const im = new Image(); pics[k] = im; im.src = src; return im.decode().catch(() => {}); },
