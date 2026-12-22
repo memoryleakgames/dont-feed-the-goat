@@ -1,7 +1,8 @@
 /* Goat Included: the rules. No drawing and no sound in here, so tools/solve.js can play every level by itself.
  *
  * Board cells: ' ' open, 'd' dirt, 'r' rock, '#' the mine wall (never breaks), 'l' lava, 'c' cooled lava,
- * 'g' goat gas, 'X' the way out. Boards are 10 wide and 7 tall, counting the outer wall.
+ * 'g' goat gas, 'X' the way out. Mine 2: 'i' ice (only heat melts it), 'o' a loose boulder, 'O' the same boulder
+ * stuck in place with gum, 'b' a bubble to bounce on. Mine 3: 'm' a metal crate, 'h' a hanging rope. Boards are 10 wide and 7 tall, counting the outer wall.
  *
  * GI.rules.act(state, action) returns { S, ev } (the new state and a list of things to animate), or null when the
  * action isn't allowed. States are never changed in place, which is what makes undo free.
@@ -14,9 +15,9 @@
 
   function idx(x, y) { return y * W + x; }
   function inb(x, y) { return x >= 0 && y >= 0 && x < W && y < H; }
-  function open(c) { return c === " " || c === "g" || c === "X"; }
-  function breaks(c) { return c === "d" || c === "r" || c === "c"; }
-  function solid(c) { return breaks(c) || c === "#"; }
+  function open(c) { return c === " " || c === "g" || c === "X" || c === "b" || c === "h"; }
+  function breaks(c) { return c === "d" || c === "r" || c === "c" || c === "o" || c === "O"; }
+  function solid(c) { return breaks(c) || c === "#" || c === "i" || c === "m"; }
   function at(S, x, y) { return inb(x, y) ? S.g[idx(x, y)] : "#"; }
   function same(a, b) { return a[0] === b[0] && a[1] === b[1]; }
 
@@ -32,10 +33,10 @@
       g.push(c === "." ? " " : c);
     }
     return {
-      g: g, m: m, k: k, ex: ex, f: L.face || 1, inv: Object.assign({ pick: 0, dyn: 0, beans: 0, water: 0 }, L.items),
+      g: g, m: m, k: k, ex: ex, f: L.face || 1, inv: Object.assign({ pick: 0, dyn: 0, beans: 0, water: 0, hot: 0, gum: 0, mag: 0, rope: 0 }, L.items),
       belly: [], full: false, // full: you ate the beans and are ready to toot
       au: au, wait: 0, got: false, // the nugget: where it is, turns left inside the goat, in your pocket
-      won: false, lost: null,
+      won: false, lost: null, flat: false, // lost: who came to grief; flat: under a boulder, not in lava
     };
   }
   function clone(S) {
@@ -45,19 +46,25 @@
   }
 
   // ---------- walking ----------
-  function land(S, x, y) { // where something that steps off at x,y comes to rest; null when that's lava
+  function land(S, x, y, man) { // where something that steps off at x,y comes to rest; null when that's lava
     for (;;) {
       var b = at(S, x, y + 1);
+      if (man && at(S, x, y) === "h") return [x, y]; // only you can hold a rope
       if (at(S, x, y) === "l" || b === "l") return null;
       if (solid(b)) return [x, y];
       y++;
     }
   }
   function steps(S, p, climb) {
-    var out = [], x = p[0], y = p[1];
+    var out = [], x = p[0], y = p[1], man = climb === MAN_CLIMB;
+    if (man && at(S, x, y) === "h") {
+      if (open(at(S, x, y + 1))) { var dn = land(S, x, y + 1, true); if (dn) out.push(dn); }
+      if (at(S, x, y - 1) === "h") out.push([x, y - 1]);
+    }
+    if (at(S, x, y) === "b") climb = LEDGE; // boing
     [-1, 1].forEach(function (d) {
       var nx = x + d, c = at(S, nx, y);
-      if (open(c)) { var q = land(S, nx, y); if (q) out.push(q); return; }
+      if (open(c)) { var q = land(S, nx, y, man); if (q) out.push(q); return; }
       if (c === "l") return;
       for (var h = 1; h <= climb; h++) {
         if (!open(at(S, x, y - h))) break;
@@ -81,7 +88,8 @@
   function way(prev, to) { var o = [], c = to; while (c) { o.unshift(c); c = prev.get(idx(c[0], c[1])); } return o; }
 
   // ---------- the goat's belly ----------
-  function mixes(b) { return b.indexOf("beans") >= 0 && b.indexOf("dyn") >= 0; }
+  var MIX = { dyn: "rocket", hot: "jet", gum: "balloon" }; // what beans turn into when they share a stomach
+  function mixes(b) { return b.length === 2 && b[0] !== b[1] && (b[0] === "beans" ? MIX[b[1]] : b[1] === "beans" && MIX[b[0]]) || false; }
   function ordered(b) { return b.length === 2 && b[0] !== b[1] && !mixes(b); }
   function near(S) { return Math.max(Math.abs(S.m[0] - S.k[0]), Math.abs(S.m[1] - S.k[1])) <= 1; }
 
@@ -108,8 +116,8 @@
         who = w ? "k" : "m"; p = S[who];
         if (at(S, p[0], p[1]) === "l") { S.lost = who; ev.push({ t: "singe", who: who }); return; }
         y = p[1];
-        while (open(at(S, p[0], y + 1))) y++;
-        if (at(S, p[0], y + 1) === "l") {
+        while (open(at(S, p[0], y + 1)) && !(who === "m" && at(S, p[0], y) === "h")) y++;
+        if (at(S, p[0], y + 1) === "l" && !(who === "m" && at(S, p[0], y) === "h")) {
           S[who] = [p[0], y + 1]; S.lost = who;
           ev.push({ t: "move", who: who, path: [p, S[who]], fall: true }, { t: "singe", who: who });
           return;
@@ -130,6 +138,8 @@
         }
         if (S.au && same(S.au, S.m)) pocket(S, ev, [S.m], "m");
       }
+      if (fall(S, ev)) ch = true;
+      if (S.lost) return;
       var add = [];
       for (y = 0; y < H; y++) for (var x = 0; x < W; x++) if (at(S, x, y) === "l") {
         if (open(at(S, x, y + 1))) add.push([x, y + 1]);
@@ -145,6 +155,24 @@
       if (!ch) break;
     }
   }
+  function fall(S, ev) { // boulders and crates drop when nothing holds them up, and plug any lava they land in
+    var ch = false;
+    for (var y = H - 2; y >= 0; y--) for (var x = 0; x < W; x++) {
+      var c = at(S, x, y), v = y, under = null;
+      if (c !== "o" && c !== "m" && c !== "b") continue;
+      while (open(at(S, x, v + 1)) && at(S, x, v + 1) !== "X") {
+        v++;
+        if (c !== "b") { if (same(S.m, [x, v])) under = "m"; else if (same(S.k, [x, v])) under = under || "k"; }
+      }
+      var hot = at(S, x, v + 1) === "l";
+      if (v === y && !hot) continue;
+      ch = true; S.g[idx(x, y)] = " ";
+      if (hot) { v++; if (c !== "b") S.g[idx(x, v)] = "c"; } else S.g[idx(x, v)] = c;
+      ev.push({ t: "drop", c: c, from: [x, y], to: [x, v], hot: hot, g: S.g.slice() });
+      if (under) { S.lost = under; S.flat = true; ev.push({ t: "squash", who: under }); return true; }
+    }
+    return ch;
+  }
   function blast(S, ev, cells) { // clears cells; any gas they touch sets off the whole cloud
     var hit = new Set(), boom = new Set(), q = [];
     cells.forEach(function (c) { if (inb(c[0], c[1])) hit.add(idx(c[0], c[1])); });
@@ -157,7 +185,7 @@
     }
     hit.forEach(touch);
     while (q.length) touch(q.shift());
-    hit.forEach(function (i) { if (breaks(S.g[i])) S.g[i] = " "; });
+    hit.forEach(function (i) { if (breaks(S.g[i]) || S.g[i] === "b" || S.g[i] === "h") S.g[i] = " "; });
     ev.push({ t: "boom", cells: Array.from(hit), g: S.g.slice() });
     if (!boom.size) return;
     var big = new Set();
@@ -192,10 +220,21 @@
       }
       return o;
     }
+    if (it === "mag") {
+      [-1, 1].forEach(function (d) {
+        for (var u = x + d; open(at(S, u, y)) && !same(S.k, [u, y]); u += d);
+        if (at(S, u, y) === "m" && Math.abs(u - x) > 1) o.push([u, y]);
+      });
+      return o;
+    }
+    if (it === "rope") {
+      [-1, 1].forEach(function (d) { if (solid(at(S, x, y + 1)) && open(at(S, x + d, y)) && open(at(S, x + d, y + 1))) o.push([x + d, y]); });
+      return o;
+    }
     for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) {
       if ((!a && !b) || !inb(x + a, y + b)) continue;
       var c = at(S, x + a, y + b);
-      if (it === "pick" ? c === "d" : it === "dyn" ? c !== "#" && c !== "l" && c !== "X" : c === "l") o.push([x + a, y + b]);
+      if (it === "pick" ? c === "d" : it === "dyn" ? c !== "#" && c !== "l" && c !== "X" : it === "hot" ? c === "i" : it === "gum" ? c === "o" : c === "l") o.push([x + a, y + b]);
     }
     return o;
   }
@@ -205,7 +244,7 @@
     var x = S.k[0], y = S.k[1], f = S.f, i, c;
     if (it === "rocket") {
       var ride = near(S), ny = y, cells = [], from = S.k, mf = S.m;
-      while (ny > 0 && at(S, x, ny - 1) !== "#" && at(S, x, ny - 1) !== "l") { ny--; cells.push([x, ny]); }
+      while (ny > 0 && at(S, x, ny - 1) !== "l" && (open(at(S, x, ny - 1)) || breaks(at(S, x, ny - 1)))) { ny--; cells.push([x, ny]); }
       ev.push({ t: "rocket", from: from, to: [x, ny], ride: ride, mf: mf });
       cells.forEach(function (q) { if (breaks(at(S, q[0], q[1]))) S.g[idx(q[0], q[1])] = " "; });
       S.k = [x, ny]; if (ride) S.m = [x, ny];
@@ -219,11 +258,71 @@
       }
       return;
     }
+    if (it === "jet") { // sideways, over any gap, through anything that breaks or melts
+      var jr = near(S), jx = x, jc = [];
+      while (inb(jx + f, y)) {
+        c = at(S, jx + f, y);
+        if (c === "l" || (solid(c) && !breaks(c) && c !== "i")) break;
+        jx += f; jc.push([jx, y]); if (solid(c)) S.g[idx(jx, y)] = " ";
+      }
+      S.k = [jx, y]; if (jr) S.m = [jx, y];
+      ev.push({ t: "jet", from: [x, y], to: [jx, y], ride: jr }); pocket(S, ev, jc, "k"); ev.push({ t: "grid", g: S.g.slice() });
+      return;
+    }
+    if (it === "balloon") { // straight up, then along the ceiling until something stops it
+      var br = near(S), by = y, bx = x, bp = [[x, y]];
+      while (open(at(S, x, by - 1))) { by--; bp.push([x, by]); }
+      while (open(at(S, bx + f, by))) {
+        bx += f; bp.push([bx, by]);
+        while (open(at(S, bx, by - 1))) { by--; bp.push([bx, by]); }
+      }
+      S.k = [bx, by]; if (br) S.m = [bx, by];
+      ev.push({ t: "balloon", path: bp, ride: br }); pocket(S, ev, bp, "k");
+      return;
+    }
+    if (it === "hot") { // a line of fire: melts ice, lights gas, burns ropes
+      var fl = [], gas = [];
+      for (i = x + f; inb(i, y); i += f) {
+        c = at(S, i, y);
+        if (c === "l" || (solid(c) && c !== "i")) break;
+        fl.push([i, y]); if (c === "g") gas.push([i, y]); else if (c !== "X") S.g[idx(i, y)] = " ";
+      }
+      ev.push({ t: "fire", cells: fl, g: S.g.slice() });
+      if (gas.length) blast(S, ev, gas);
+      return;
+    }
+    if (it === "gum") {
+      if (open(at(S, x + f, y)) && at(S, x + f, y) !== "X") S.g[idx(x + f, y)] = "b";
+      ev.push({ t: "bubble", at: [x + f, y], g: S.g.slice() });
+      return;
+    }
+    if (it === "mag") { // every crate in the row behind it, one after the other
+      var spot = x - f, moved = [];
+      for (i = x - f; inb(i, y); i -= f) {
+        c = at(S, i, y);
+        if (same(S.m, [i, y]) || (solid(c) && c !== "m") || c === "l") break;
+        if (c === "m") { S.g[idx(i, y)] = " "; S.g[idx(spot, y)] = "m"; moved.push([i, spot]); spot -= f; }
+      }
+      ev.push({ t: "stick", moved: moved, y: y, g: S.g.slice() });
+      return;
+    }
+    if (it === "rope") { // a very long tongue: brings back you, the gold or a loose boulder
+      var got = null;
+      for (i = x + f; inb(i, y) && !got; i += f) {
+        c = at(S, i, y);
+        if (same(S.m, [i, y])) { got = "m"; S.m = [x + f, y]; }
+        else if (S.au && same(S.au, [i, y]) && open(c)) { got = "gold"; S.au = null; S.wait = GOLD_WAIT + 1; }
+        else if (c === "o") { got = "o"; S.g[idx(i, y)] = " "; S.g[idx(x + f, y)] = "o"; }
+        else if (!open(c)) break;
+      }
+      ev.push({ t: "tongue", to: [i - f, y], got: got, g: S.g.slice() });
+      return;
+    }
     if (it === "pick") {
       var p = [[x, y]], cx = x, seq = [];
       for (;;) {
         c = at(S, cx + f, y);
-        if (c === "#" || c === "l") break;
+        if (c === "l" || (solid(c) && !breaks(c))) break;
         if (breaks(c)) S.g[idx(cx + f, y)] = " ";
         cx += f; p.push([cx, y]); seq.push(S.g.slice());
         if (!solid(at(S, cx, y + 1))) break;
@@ -301,7 +400,7 @@
     } else if (a.t === "go") {
       if (!S.belly.length) return null;
       var b = S.belly; S.belly = [];
-      if (mixes(b)) goatDo(S, "rocket", ev);
+      if (mixes(b)) goatDo(S, mixes(b), ev);
       else for (i = 0; i < b.length; i++) { goatDo(S, b[i], ev); settle(S, ev); if (S.lost) break; }
     } else if (a.t === "use") {
       if (!targets(S, a.it).some(function (q) { return same(q, a.p); })) return null;
@@ -313,6 +412,10 @@
         for (var u = -1; u < 2; u++) for (var v = -1; v < 2; v++) c.push([x + u, y + v]);
         ev.push({ t: "fuse", p: a.p }); blast(S, ev, c);
       }
+      if (a.it === "hot") { S.g[idx(x, y)] = " "; ev.push({ t: "melt", p: a.p, g: S.g.slice() }); }
+      if (a.it === "gum") { S.g[idx(x, y)] = "O"; ev.push({ t: "stuck", p: a.p, g: S.g.slice() }); }
+      if (a.it === "mag") { var to = S.m[0] + (x > S.m[0] ? 1 : -1); S.g[idx(x, y)] = " "; S.g[idx(to, y)] = "m"; ev.push({ t: "pull", from: a.p, to: [to, y], g: S.g.slice() }); }
+      if (a.it === "rope") { for (var ry = y; open(at(S, x, ry)); ry++) if (at(S, x, ry) !== "X") S.g[idx(x, ry)] = "h"; ev.push({ t: "rope", p: a.p, g: S.g.slice() }); }
       if (a.it === "beans") { ev.push({ t: "boost", from: S.m, to: a.p }); S.m = a.p; pocket(S, ev, [a.p], "m"); }
       if (a.it === "water") { pool(S, x, y, 3).forEach(function (n) { S.g[idx(n[0], n[1])] = "c"; }); ev.push({ t: "splash", p: a.p }, { t: "cool", at: a.p, g: S.g.slice() }); }
     } else return null;
