@@ -301,7 +301,7 @@
           const g = V.g.slice(), p = { c: e.c, x: e.from[0], y: e.from[1], s: 1 }; g[R.idx(p.x, p.y)] = " "; grid(g); V.fly = [p]; const y0 = p.y, d = e.to[1] - y0;
           await tween(.13 * Math.sqrt(Math.max(1, d)) + .08, (u) => { p.y = y0 + d * u * u; }); if (!alive()) return; V.fly = [];
           if (e.hot) { snd.cool(); FX.steam([e.to]); snd.splash(); FX.splash(e.to[0] + .5, e.to[1]); if (e.c === "b") FX.bits(e.to[0] + .5, e.to[1], "#ff8cc4"); else FX.say("blorp", e.to[0] + .5, e.to[1] - .3, "#dff2ff"); }
-          if (e.c === "m") snd.clang(); else if (e.c === "o") snd.thud(); shake = e.c === "b" ? 0 : .18; grid(e.g); await wait(e.hot ? .4 : .12); break;
+          if (e.c === "m") snd.clang(true); else if (e.c === "o") snd.thud(); shake = e.c === "b" ? 0 : .18; grid(e.g); await wait(e.hot ? .4 : .12); break;
         }
         case "squash": { const a = e.who === "m" ? m : k; snd.squash(e.who); acting(a, "flat"); shake = .25; FX.say("SQUISH", a.x + .5, a.y - .3, "#fff", 1.2); await wait(.8); break; }
         case "grid": grid(e.g); break;
