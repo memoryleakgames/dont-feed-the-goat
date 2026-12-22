@@ -76,7 +76,8 @@
 </div></section>
 
 <section id="levels" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Levels"><div class="in wide">
-  <div class="top"><h2>Mine 1: the bargain</h2><span id="lgold"></span><button type="button" class="x" data-ml-back data-close aria-label="Close">×</button></div>
+  <div class="top"><h2 id="lmine"></h2><span id="lgold"></span><button type="button" class="x" data-ml-back data-close aria-label="Close">×</button></div>
+  <div id="mtabs"></div>
   <div id="tiles"></div>
 </div></section>
 
@@ -88,6 +89,10 @@
     <tr><th scope="row" data-ic="dyn">Dynamite</th><td>Blows a round hole</td><td>Burps a long, straight blast</td></tr>
     <tr><th scope="row" data-ic="beans">Beans</th><td>Toots you up to a ledge</td><td>Fills the space behind it with gas</td></tr>
     <tr><th scope="row" data-ic="water">Water</th><td>Cools a little lava</td><td>Cools a whole pool. You’ll see how.</td></tr>
+    <tr data-m="1"><th scope="row" data-ic="hot">Hot sauce</th><td>Melts one block of ice</td><td>Breathes a line of fire</td></tr>
+    <tr data-m="1"><th scope="row" data-ic="gum">Gum</th><td>Sticks a loose boulder in place</td><td>Blows a bubble you can bounce on</td></tr>
+    <tr data-m="2"><th scope="row" data-ic="mag">Magnet</th><td>Pulls one crate over to you</td><td>Pulls every crate in the row behind it</td></tr>
+    <tr data-m="2"><th scope="row" data-ic="rope">Rope</th><td>Hangs down a drop, for you to climb</td><td>Grows a very long tongue that brings things back</td></tr>
   </tbody></table>
   <ul><li>Tap the ground to walk. Tap a supply, then a glowing spot, yourself or the goat.</li><li>Feed the goat up to two snacks, then press <b>Let it rip!</b></li><li>You climb one block. The goat climbs two.</li><li>Burps come out the front and farts come out the back, so mind which way the goat faces.</li><li>Gold is a bonus. If the goat swallows it, wait three turns.</li></ul>
   <div id="ctl"></div>
@@ -100,12 +105,12 @@
   <div class="row"><button id="full" type="button" class="bt">Full screen</button><button id="wipe" type="button" class="bt">Start over from level 1</button></div>
 </div></section>
 
-<section id="end" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Mine 1 finished"><div class="in">
-  <h2 class="big">You’re out!</h2>
+<section id="end" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Mine finished"><div class="in">
+  <h2 id="etitle1" class="big">You’re out!</h2>
   <p id="etext"></p>
-  <p>You check the listing again. In very small print, it says <b>“1 of 3.”</b></p>
-  <p class="dim">Mines 2 and 3 are still being dug.</p>
-  <div class="row"><button id="elev" type="button" class="bt go" data-ml-default>Levels</button><button id="etitle" type="button" class="bt" data-ml-back>Title screen</button></div>
+  <p id="emore"></p>
+  <p id="elast"></p>
+  <div class="row"><button id="enext" type="button" class="bt go" data-ml-default></button><button id="elev" type="button" class="bt">Levels</button><button id="etitle" type="button" class="bt" data-ml-back>Title screen</button></div>
 </div></section>
 
 <script src="js/input.js"></script>

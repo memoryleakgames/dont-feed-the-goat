@@ -3,10 +3,13 @@
   "use strict";
   const GI = window.GI, R = GI.rules, LV = GI.LEVELS, FX = GI.fx, snd = GI.snd, A = GI.actors, set = ML.input.settings;
   const $ = (id) => document.getElementById(id), now = () => performance.now() / 1000;
-  const ORDER = ["pick", "dyn", "beans", "water"], NAME = { pick: "Pickaxe", dyn: "Dynamite", beans: "Beans", water: "Water" };
+  const ORDER = ["pick", "dyn", "beans", "water", "hot", "gum", "mag", "rope"], NAME = { pick: "Pickaxe", dyn: "Dynamite", beans: "Beans", water: "Water", hot: "Hot sauce", gum: "Gum", mag: "Magnet", rope: "Rope" };
+  const MINES = ["Mine 1: the bargain", "Mine 2: the cold one", "Mine 3: the old machine room"], PER = 10;
   const TIP = {
     pick: "Tap dirt to chip it, or tap the goat to feed it.", dyn: "Tap a glowing spot to blow it up, or tap the goat to feed it.",
     beans: "Tap yourself to eat the beans, or tap the goat to feed it.", water: "Tap lava to cool a little, or tap the goat to feed it.",
+    hot: "Tap ice to melt it, or tap the goat to feed it.", gum: "Tap a loose boulder to stick it in place, or tap the goat to feed it.",
+    mag: "Tap a crate in your row to pull it over, or tap the goat to feed it.", rope: "Tap a drop to hang the rope down it, or tap the goat to feed it.",
   };
 
   // ---------- saving ----------
@@ -14,6 +17,8 @@
   const fresh = () => ({ lv: 0, open: 0, done: [], gold: [], moves: [], story: false });
   const loaded = store.load();
   let data = Object.assign(fresh(), loaded.data || {});
+  if (data.done[PER - 1]) data.open = Math.max(data.open, PER); // finished mine 1 before there was a mine 2
+  const top = () => (window.GI_ALL ? LV.length - 1 : data.open); // GI_ALL: a test copy with every level unlocked
   const save = () => { if (loaded.status !== "newer") store.write(data); };
 
   // ---------- state ----------
@@ -30,9 +35,14 @@
     const mf = V ? V.m.f : 1;
     V = { g: S.g, m: puppet("man", S.m), k: puppet("goat", S.k), au: S.au && S.au.slice(), wait: S.wait };
     V.m.f = mf; V.k.f = S.f; V.m.plump = S.full ? 1 : 0; V.k.plump = S.belly.length;
-    if (S.lost === "m") { V.m.crispy = true; V.m.do = "crispy"; }
-    if (S.lost === "k") { V.k.crispy = true; V.k.do = "crispy"; }
+    if (S.lost) { const a = S.lost === "m" ? V.m : V.k; a.crispy = !S.flat; a.do = S.flat ? "flat" : "crispy"; }
+    V.m.do = rest(V.m); V.fly = [];
     dirty = true;
+  }
+  function rest(a) { // what a puppet does when it's left alone
+    if (a.do === "crispy" || a.do === "flat") return a.do;
+    const x = Math.round(a.x), y = Math.round(a.y);
+    return a.who === "man" && R.at(V, x, y) === "h" && !R.solid(R.at(V, x, y + 1)) ? "hang" : "idle";
   }
   function acting(a, what, dur, extra) { a.do = what; a.t0 = now(); a.dur = dur || 0; Object.assign(a, extra || {}); }
 
@@ -94,9 +104,14 @@
     c.save(); GI.mine.clipCave(c); GI.lava.draw(c, V.g, quiet ? t * .4 : t, T * D); c.restore();
     GI.mine.flag(c, S.ex, quiet ? 1 : t);
     if (V.au) { const stuck = !R.open(V.g[R.idx(Math.round(V.au[0]), Math.round(V.au[1]))]); GI.mine.nugget(c, V.au[0] + .5, V.au[1] + (stuck ? .5 : .78), stuck ? 1 : .9, t, stuck); }
-    const near = Math.abs(m.x - k.x) < .4 && Math.abs(m.y - k.y) < .4 && k.do !== "rocket";
+    GI.mine.ropes(c, V.g, quiet ? 0 : t);
+    for (const a of [m, k]) a.oy = !a.air && a.do !== "walk" && R.at(V, Math.round(a.x), Math.round(a.y)) === "b" ? -.44 : 0; // sitting on a bubble
+    V.g.forEach((v, i) => { if (v === "b" && !(V.hide === i)) { const x = i % R.W, y = (i / R.W) | 0; GI.mine.bubble(c, x, y, quiet ? 0 : t, [m, k].some((a) => a.oy && Math.round(a.x) === x && Math.round(a.y) === y)); } });
+    const near = Math.abs(m.x - k.x) < .4 && Math.abs(m.y - k.y) < .4 && k.do !== "rocket" && k.do !== "jet" && k.do !== "float";
     m.ox = near ? -.22 : 0; k.ox = near ? .2 : 0;
     A.draw(c, m, t, small, quiet); A.draw(c, k, t, small, quiet);
+    for (const f of V.fly || []) f.c === "b" ? GI.mine.bubble(c, f.x, f.y, t, false, f.s) : GI.mine.piece(c, f.c, f.x, f.y, f.turn);
+    if (V.tongue) { const q = V.tongue; for (const [w, col] of [[.2, "#8e2a4a"], [.13, "#f0708f"], [.04, "#ffb3c4"]]) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.beginPath(); for (let i = 0; i <= 16; i++) c.lineTo(q.x0 + (q.x1 - q.x0) * i / 16, q.y0 + (q.y1 - q.y0) * i / 16 + Math.sin(i * .9 - t * 22) * .035 * Math.sin(i / 16 * Math.PI) - (w === .04 ? .02 : 0)); c.stroke(); } }
     const gas = []; V.g.forEach((v, i) => { if (v === "g") gas.push([i % R.W, (i / R.W) | 0]); });
     if (gas.length) FX.gas(c, gas, quiet ? 0 : t);
     if (!busy) bubbles(c, t);
@@ -147,13 +162,15 @@
       if (id !== run) return;
       const [x0, y0] = path[i - 1], [x1, y1] = path[i], dx = x1 - x0, dy = y1 - y0;
       if (dx) a.f = dx > 0 ? 1 : -1;
+      else if (!fall && a.who === "man" && (R.at(V, x0, y0) === "h" || R.at(V, x1, y1) === "h")) { acting(a, "climb"); snd.step(); await tween(.2 * Math.abs(dy), (u) => { a.y = y0 + dy * u; }); continue; }
+      if (dy < 0 && R.at(V, x0, y0) === "b") { snd.boing(); FX.say("boing!", x0 + .5, y0 - .1, "#ff9ccb"); }
       if (a.do !== (fall || dy > 1 ? "fall" : "walk")) acting(a, fall || dy > 1 ? "fall" : "walk");
       a.who === "man" ? snd.step() : snd.clop();
       if (!dy) await tween(.17, (u) => { a.x = x0 + dx * u; });
       else if (dy < 0) await tween(.26 + .07 * -dy, (u) => { a.air = u < 1; const up = Math.min(1, u * 1.6); a.y = y0 + dy * (1 - (1 - up) * (1 - up)) - Math.sin(u * Math.PI) * .18; a.x = x0 + dx * Math.max(0, (u - .3) / .7); });
       else { await tween(.12 * Math.max(1, Math.sqrt(dy)) + (dx ? .13 : 0), (u) => { a.air = u < 1; const s = dx ? Math.max(0, (u - .35) / .65) : u; a.x = x0 + dx * Math.min(1, u * 2.2); a.y = y0 + dy * s * s; }); if (dy > 1 || fall) { snd.thud(); shake = .1; } }
     }
-    a.do = "idle"; a.air = false;
+    a.do = "idle"; a.do = rest(a); a.air = false;
   }
   async function play(ev) {
     const id = run, m = V.m, k = V.k, alive = () => id === run, grid = (g) => { V.g = g; dirty = true; };
@@ -221,6 +238,72 @@
           });
           if (!alive()) return; FX.say("WHEEEE!", x + .5, y1 + 1.2, "#ffcf5c", 1.2); await wait(.3); k.air = m.air = false; k.do = "idle"; if (e.ride) { m.y = y1; m.do = "idle"; } break;
         }
+        case "jet": {
+          closeUp(k); acting(k, "swell", 1); snd.rumble(); FX.say("uh oh", k.x + .5, k.y - .25, "#ff7a33"); if (m.do === "idle") acting(m, "whoa"); await wait(1); if (!alive()) return; closeUp(null, false);
+          const x0 = e.from[0], x1 = e.to[0], y = e.from[1], f = k.f; let last = x0;
+          if (e.ride) { const x = m.x, my = m.y; m.f = f; acting(m, "ride"); m.air = true; await tween(.22, (u) => { m.x = x + (k.x - x) * u; m.y = my + (y - .5 - my) * u; }); if (!alive()) return; }
+          acting(k, "jet"); k.air = true; snd.rocket(); snd.fire(); input.rumble(undefined, 600, .8); FX.say("SKRRRRT!", x0 + .5, y - .5, "#ff7a33", 1.2);
+          await tween(.3 + Math.abs(x1 - x0) * .13, (u) => {
+            k.x = x0 + (x1 - x0) * u * u; if (e.ride) m.x = k.x - f * .1; shake = .12; FX.exhaust(k.x + .5 - f * .55, y + .45, -f);
+            while (last !== x1 && (k.x + f * .5 - last) * f >= 1) { last += f; const i = R.idx(last, y), v = V.g[i]; if (R.solid(v)) { const g = V.g.slice(); g[i] = " "; if (v === "i") { FX.steam([[last, y]]); snd.cool(); } else { FX.dust([[last, y]], v === "d" ? "#a2683f" : "#8fa9ba"); snd.boom(); } grid(g); } }
+          });
+          if (!alive()) return; snd.thud(); shake = .2; FX.say("bonk", k.x + .5, y - .3, "#fff", .8); k.air = m.air = false; k.do = "idle"; if (e.ride) { m.x = x1; m.y = y; m.do = "idle"; } await wait(.25); break;
+        }
+        case "balloon": {
+          closeUp(k); acting(k, "swell", 1); snd.blow(); FX.say("uh oh", k.x + .5, k.y - .25, "#ff9ccb"); if (m.do === "idle") acting(m, "whoa"); await wait(.9); if (!alive()) return; closeUp(null, false);
+          acting(k, "float"); k.air = true; snd.float(); const f = k.f, hold = (x, y) => { k.x = x; k.y = y; if (e.ride) { m.x = x - f * .42; m.y = y; } };
+          if (e.ride) { m.f = f; acting(m, "ride"); m.air = true; }
+          for (let i = 1; i < e.path.length; i++) { const a = e.path[i - 1], b = e.path[i]; await tween(.24, (u) => hold(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)); if (!alive()) return; }
+          await wait(.3); if (!alive()) return; snd.deflate(); FX.say("pffffft", k.x + .5, k.y - .1, "#ff9ccb"); FX.puff(k.x + .5, k.y + .5, f, 10); k.do = "idle"; await wait(.35); k.air = m.air = false; if (e.ride) { m.x = k.x; m.do = "idle"; } break;
+        }
+        case "fire": {
+          closeUp(k); await wait(small ? .25 : 0); acting(k, "burp", 1.35); await wait(.5); if (!alive()) return;
+          const p = A.spot(k, "mouth", small), old = V.g, n = e.cells.length, was = (v) => e.cells.filter((q) => old[R.idx(q[0], q[1])] === v);
+          snd.fire(); FX.say("HAAAAAAH!", k.x + .5, k.y - .25, "#ff7a33", 1.2); FX.burp(p[0], p[1], k.f, Math.max(.4, n)); shake = .1; if (m.do === "idle") acting(m, "whoa");
+          await wait(.3); if (!alive()) return; closeUp(null, false);
+          if (was("i").length) { snd.cool(); FX.steam(was("i")); FX.say("drip", was("i")[0][0] + .5, was("i")[0][1] + .3, "#dff2ff", .8); }
+          if (was("b").length) { snd.pop(); was("b").forEach((q) => FX.bits(q[0] + .5, q[1] + .5, "#ff8cc4")); }
+          grid(e.g); await wait(.45); break;
+        }
+        case "bubble": {
+          const [x, y] = e.at, stays = e.g[R.idx(x, y)] === "b"; closeUp(k); acting(k, "blow", 1.1); snd.blow(); await wait(.25); if (!alive()) return;
+          const p = { c: "b", x, y, s: 0 }; V.fly = [p]; const p0 = A.spot(k, "mouth", small);
+          await tween(.7, (u) => { p.s = u * (stays ? 1 : .7); p.x = p0[0] - .5 + (stays ? x + .5 - p0[0] : k.f * .15) * u; p.y = p0[1] - 1 + (y + 1 - p0[1]) * u + .1; }); if (!alive()) return;
+          V.fly = []; closeUp(null, false); if (stays) { grid(e.g); snd.boing(); FX.say("bloop", x + .5, y - .1, "#ff9ccb"); } else { snd.pop(); FX.bits(p0[0] + k.f * .2, p0[1], "#ff8cc4"); FX.say("pop", k.x + .5, k.y - .2, "#ff9ccb"); }
+          await wait(.3); k.do = "idle"; break;
+        }
+        case "stick": {
+          acting(k, "stick"); snd.hum(); FX.say(e.moved.length ? "bzzzzzZZT" : "bzzt", k.x + .5, k.y - .25, "#ffd43b"); FX.pullLines(k.x + .5, k.y + .5, -k.f, 2.5); await wait(.55); if (!alive()) return;
+          if (e.moved.length) { const g = V.g.slice(); e.moved.forEach((q) => (g[R.idx(q[0], e.y)] = " ")); grid(g); V.fly = e.moved.map((q) => ({ c: "m", x: q[0], y: e.y })); await tween(.42, (u) => V.fly.forEach((p, i) => { const q = e.moved[i]; p.x = q[0] + (q[1] - q[0]) * u * u; })); if (!alive()) return; V.fly = []; snd.clang(); shake = .2; FX.say("CLANG", k.x + .5 - k.f, k.y - .2, "#dbe6ee", 1.1); input.rumble(undefined, 120, .7); }
+          grid(e.g); await wait(.3); k.do = "idle"; break;
+        }
+        case "tongue": {
+          closeUp(k); await wait(small ? .25 : 0); acting(k, "tongue"); await wait(.15); if (!alive()) return; closeUp(null, false);
+          const p = A.spot(k, "mouth", small), far = e.to[0] + .5 - k.f * .2, ty = e.to[1] + .55, au = V.au && V.au.slice(), mx = m.x, q = (V.tongue = { x0: p[0], y0: p[1], x1: p[0], y1: p[1] }); snd.lick(); FX.say("BLEHHHH", k.x + .5, k.y - .25, "#f0708f", 1.1);
+          const reach = (u) => { q.x1 = p[0] + (far - p[0]) * u; q.y1 = p[1] + (ty - p[1]) * u; };
+          await tween(.16 + Math.abs(far - p[0]) * .05, reach); if (!alive()) return; await wait(.14);
+          const home = k.x + k.f; let fly; if (e.got === "o") { const g = V.g.slice(); g[R.idx(e.to[0], e.to[1])] = " "; grid(g); fly = { c: "o", x: e.to[0], y: e.to[1], turn: 0 }; V.fly = [fly]; } if (e.got === "m") { m.f = -k.f; acting(m, "ride"); m.air = true; }
+          snd.slurp();
+          await tween(.2 + Math.abs(far - p[0]) * .07, (u) => { reach(1 - u); if (fly) { fly.x = e.to[0] + (home - e.to[0]) * u; fly.turn = -k.f * (e.to[0] - home) * k.f * u * 2; } else if (e.got === "m") m.x = mx + (home - mx) * u; else if (e.got === "gold") V.au = [e.to[0] + (k.x + k.f * .4 - e.to[0]) * u, au[1] - .25 * u]; }); if (!alive()) return;
+          V.tongue = null; V.fly = []; m.air = false; if (e.got === "m") { m.do = "idle"; FX.say("ew", m.x + .5, m.y - .2, "#fff"); }
+          if (e.got === "gold") { V.au = null; V.wait = 3; acting(k, "gulp", .6); snd.gulp(); FX.say("gulp", k.x + .5, k.y - .2, "#ffe06a"); await wait(.6); }
+          grid(e.g); k.do = "idle"; await wait(.15); break;
+        }
+        case "melt": look(e.p); acting(m, "toss", .45, { it: "hot" }); await wait(.26); if (!alive()) return; snd.splash(); await wait(.12); snd.cool(); FX.steam([e.p]); FX.bits(e.p[0] + .5, e.p[1] + .5, "#c3ecfb"); FX.say("tssss", e.p[0] + .5, e.p[1] - .1, "#dff2ff"); grid(e.g); await wait(.35); m.do = "idle"; break;
+        case "stuck": look(e.p); acting(m, "toss", .45, { it: "gum" }); await wait(.26); if (!alive()) return; snd.squish(); FX.bits(e.p[0] + .5, e.p[1] + .8, "#ff8cc4"); FX.say("splat", e.p[0] + .5, e.p[1] - .1, "#ff9ccb"); grid(e.g); await wait(.35); m.do = "idle"; break;
+        case "pull": {
+          look(e.from); acting(m, "pull"); snd.hum(); FX.pullLines(m.x + .5, m.y + .5, m.f, 2); await wait(.4); if (!alive()) return;
+          const g = V.g.slice(); g[R.idx(e.from[0], e.from[1])] = " "; grid(g); const p = { c: "m", x: e.from[0], y: e.from[1] }; V.fly = [p]; await tween(.38, (u) => { p.x = e.from[0] + (e.to[0] - e.from[0]) * u * u; }); if (!alive()) return;
+          V.fly = []; grid(e.g); snd.clang(); shake = .16; FX.say("CLANG", e.to[0] + .5, e.to[1] - .1, "#dbe6ee"); await wait(.25); m.do = "idle"; break;
+        }
+        case "rope": look(e.p); acting(m, "toss", .45, { it: "rope" }); await wait(.26); if (!alive()) return; snd.creak(); grid(e.g); await wait(.4); m.do = "idle"; break;
+        case "drop": {
+          const g = V.g.slice(), p = { c: e.c, x: e.from[0], y: e.from[1], s: 1 }; g[R.idx(p.x, p.y)] = " "; grid(g); V.fly = [p]; const y0 = p.y, d = e.to[1] - y0;
+          await tween(.13 * Math.sqrt(Math.max(1, d)) + .08, (u) => { p.y = y0 + d * u * u; }); if (!alive()) return; V.fly = [];
+          if (e.hot) { snd.cool(); FX.steam([e.to]); snd.splash(); FX.splash(e.to[0] + .5, e.to[1]); if (e.c === "b") FX.bits(e.to[0] + .5, e.to[1], "#ff8cc4"); else FX.say("blorp", e.to[0] + .5, e.to[1] - .3, "#dff2ff"); }
+          if (e.c === "m") snd.clang(); else if (e.c === "o") snd.thud(); shake = e.c === "b" ? 0 : .18; grid(e.g); await wait(e.hot ? .4 : .12); break;
+        }
+        case "squash": { const a = e.who === "m" ? m : k; snd.squash(); acting(a, "flat"); shake = .25; FX.say("SQUISH", a.x + .5, a.y - .3, "#fff", 1.2); await wait(.8); break; }
         case "grid": grid(e.g); break;
         case "lava": grid(e.g); await wait(.14); break;
         case "singe": {
@@ -254,7 +337,8 @@
   function msg(t) { const m = $("msg"); if (m.textContent !== t) m.textContent = t; m.classList.remove("old"); clearTimeout(msgTimer); if (mode === "sd") msgTimer = setTimeout(() => m.classList.add("old"), 5200); }
   function advise(ev) {
     const has = (t) => ev && ev.some((e) => e.t === t);
-    if (S.lost) msg(S.lost === "k" ? "The goat is fine, just crispy. Undo and try something else." : "You’re fine, just crispy. Undo and try something else.");
+    if (S.flat) msg(S.lost === "k" ? "The goat is fine, just flatter. Undo and try something else." : "You’re fine, just flatter. Undo and try something else.");
+    else if (S.lost) msg(S.lost === "k" ? "The goat is fine, just crispy. Undo and try something else." : "You’re fine, just crispy. Undo and try something else.");
     else if (has("wait")) msg("You made it, but the goat can’t get to the flag. You bought it. It’s coming.");
     else if (S.belly.length) msg(S.belly.length === 2 ? "The goat is full. Oh no." : "Something is rumbling in there. Press “Let it rip!” when you’re ready.");
     else if (S.wait) msg(`The gold is in the goat. It’ll be out in ${S.wait === 1 ? "one more turn" : S.wait + " turns"}. Walking counts.`);
@@ -294,14 +378,23 @@
   }
   function restart() { if (hist.length) snd.undo(); load(lv); }
   function finished() { data.done[lv] = true; if (S.got) data.gold[lv] = true; data.open = Math.max(data.open, Math.min(LV.length - 1, lv + 1)); }
+  const lastOf = () => lv % PER === PER - 1;
   function winCard() {
-    const left = S.wait > 0, last = lv === LV.length - 1;
+    const left = S.wait > 0, last = lastOf();
     $("wt").textContent = "You both got out!"; $("wq").textContent = LV[lv].done;
     $("wg").innerHTML = GI.icon("gold") + "<span>" + (S.got ? "You got the gold." : left ? "The gold is still in the goat." : data.gold[lv] ? "You left the gold this time." : "The gold is still in there. It’s optional.") + "</span>";
-    $("wback").hidden = !left; $("wnext").textContent = last ? "Finish" : "Next level";
+    $("wback").hidden = !left; $("wnext").textContent = last ? `Leave mine ${LV[lv].mine + 1}` : "Next level";
     $("win").hidden = false; menus(); $("wnext").focus({ preventScroll: true });
   }
-  function next() { if (lv < LV.length - 1) load(lv + 1); else { $("win").hidden = true; $("etext").textContent = `You and the goat made it through all ten levels, with ${goldCount()} of 10 nuggets. After fees, that comes to about eleven dollars.`; show("end"); } }
+  function next() { if (lastOf()) { $("win").hidden = true; ending(LV[lv].mine); show("end"); } else load(lv + 1); }
+  function ending(m) { // the card after each mine
+    const all = m === MINES.length - 1, n = goldCount(m);
+    $("etitle1").textContent = all ? "You’re out! For good!" : "You’re out!";
+    $("etext").textContent = [`You and the goat made it through all ten levels, with ${n} of 10 nuggets. After fees, that comes to about eleven dollars.`, `You’re both a little frosty, with ${n} of 10 nuggets from this mine. The goat has asked for more hot sauce.`, `Three mines, thirty levels and ${goldCount()} of 30 nuggets. After fees, that almost covers what you paid.`][m];
+    $("emore").innerHTML = ["You check the listing again. In very small print, it says <b>“1 of 3.”</b>", "You check the listing again. <b>“2 of 3.”</b> The photo of the last one is just a crate with a tarp on it.", "You put the mines back up for sale. A message comes in right away: <b>“hi is the goat still included”</b>"][m];
+    $("elast").textContent = ["", "", "You look at the goat. The goat looks at you. It’s eating the listing. “No,” you type."][m]; $("elast").hidden = !all;
+    $("enext").textContent = all ? "Title screen" : `On to mine ${m + 2}`; $("enext").onclick = () => (all ? toTitle() : start(lv + 1)); $("etitle").hidden = all;
+  }
 
   // ---------- controls ----------
   function pick(it) {
@@ -344,6 +437,11 @@
     const n = R.steps(S, S.m, R.MAN_CLIMB).find((p) => Math.sign(p[0] - S.m[0]) === d);
     if (n) doAct({ t: "walk", p: n }); else V.m.f = d;
   }
+  function climb(d) { // up or down a rope
+    if (busy || S.lost) return;
+    const n = R.steps(S, S.m, R.MAN_CLIMB).find((p) => p[0] === S.m[0] && Math.sign(p[1] - S.m[1]) === d);
+    if (n) doAct({ t: "walk", p: n });
+  }
   function aim(dx, dy) { // move the highlight to the next thing in that direction
     const o = opts(); if (!o.length) return;
     if (!o[cur]) { cur = 0; return; }
@@ -365,11 +463,12 @@
   function show(id) { const o = openSheet(); if (o) { back.push(o); $(o).hidden = true; } $(id).hidden = false; $(id).scrollTop = 0; menus(); const f = $(id).querySelector("[data-ml-default]") || $(id).querySelector("button"); if (f) f.focus({ preventScroll: true }); snd.put(); }
   function close() { const o = openSheet(); if (o) $(o).hidden = true; const b = back.pop(); if (b) $(b).hidden = false; menus(); if (document.activeElement && !openSheet() && $("title").hidden) document.activeElement.blur(); }
   function shut() { back = []; SHEETS.forEach((s) => ($(s).hidden = true)); }
-  const goldCount = () => LV.filter((_, i) => data.gold[i]).length;
-  function levelTiles() {
-    $("lgold").innerHTML = GI.icon("gold") + goldCount() + " of 10";
+  const goldCount = (m) => LV.filter((L, i) => data.gold[i] && (m === undefined || L.mine === m)).length;
+  function levelTiles(m = LV[data.lv].mine) {
+    $("lmine").textContent = MINES[m]; $("lgold").innerHTML = GI.icon("gold") + goldCount(m) + " of 10";
+    $("mtabs").innerHTML = ""; MINES.forEach((_, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "bt"; b.textContent = `Mine ${i + 1}`; b.disabled = i * PER > top(); b.setAttribute("aria-pressed", i === m); b.onclick = () => { levelTiles(i); $("mtabs").children[i].focus({ preventScroll: true }); snd.put(); }; $("mtabs").append(b); });
     $("tiles").innerHTML = "";
-    LV.forEach((L, i) => { const b = document.createElement("button"); b.type = "button"; b.disabled = i > data.open; b.innerHTML = `<b>${i + 1}</b><span>${i > data.open ? "Locked" : L.name}</span><i>${data.gold[i] ? GI.icon("gold") : ""}${data.done[i] ? `<span class=ok>${GI.icon("check")}</span>` : ""}</i>`; b.setAttribute("aria-label", `Level ${i + 1}, ${i > data.open ? "locked" : L.name}${data.done[i] ? ", finished" : ""}${data.gold[i] ? ", gold found" : ""}`); if (i === data.lv) { b.setAttribute("aria-current", "true"); b.setAttribute("data-ml-default", ""); } b.onclick = () => start(i); $("tiles").append(b); });
+    LV.forEach((L, i) => { if (L.mine !== m) return; const b = document.createElement("button"); b.type = "button"; b.disabled = i > top(); b.innerHTML = `<b>${i % PER + 1}</b><span>${i > top() ? "Locked" : L.name}</span><i>${data.gold[i] ? GI.icon("gold") : ""}${data.done[i] ? `<span class=ok>${GI.icon("check")}</span>` : ""}</i>`; b.setAttribute("aria-label", `Level ${i % PER + 1}, ${i > top() ? "locked" : L.name}${data.done[i] ? ", finished" : ""}${data.gold[i] ? ", gold found" : ""}`); if (i === data.lv) { b.setAttribute("aria-current", "true"); b.setAttribute("data-ml-default", ""); } b.onclick = () => start(i); $("tiles").append(b); });
   }
   function start(i, moves) { shut(); $("title").hidden = true; document.body.classList.remove("at-title"); load(i, moves); menus(); if (document.activeElement) document.activeElement.blur(); }
   function toTitle() { run++; busy = false; shut(); $("win").hidden = true; $("title").hidden = false; document.body.classList.add("at-title"); titleUI(); titleScene(); menus(); }
@@ -378,7 +477,7 @@
   let card = 0;
   function cards() { document.querySelectorAll("[data-card]").forEach((c, i) => (c.hidden = i !== card)); $("snext").textContent = card === 2 ? "Start digging" : "Next"; }
   function storyDone() { data.story = true; save(); start(data.lv, data.moves); }
-  function pause() { if (openSheet()) return shut(), menus(); if (!$("title").hidden) return; if (sel) return pick(sel); show("menu"); $("mlv").textContent = `Level ${lv + 1}: ${LV[lv].name}`; $("mre").disabled = !hist.length; $("mskip").disabled = lv >= LV.length - 1; }
+  function pause() { if (openSheet()) return shut(), menus(); if (!$("title").hidden) return; if (sel) return pick(sel); show("menu"); $("mlv").textContent = `Mine ${LV[lv].mine + 1}, level ${lv % PER + 1}: ${LV[lv].name}`; $("mre").disabled = !hist.length; $("mskip").disabled = lv >= LV.length - 1; }
 
   // ---------- title picture ----------
   const TITLE = { map: ["##########", "#........#", "#........#", "#........#", "#........#", "##########", "##########"], beam: [1.2, 8.4, 0, 4], eggs: [] };
@@ -401,7 +500,7 @@
   // ---------- the panel ----------
   const lab = (k, n) => GI.icon(k) + "<span>" + n + "</span>";
   function ui() {
-    $("nm").textContent = LV[lv].name; $("lv").innerHTML = (mode === "sd" ? `${lv + 1}` : `Mine 1, level ${lv + 1}`) + (S.got || data.gold[lv] ? GI.icon("gold") : "");
+    $("nm").textContent = LV[lv].name; $("lv").innerHTML = (mode === "sd" ? `${LV[lv].mine + 1}-${lv % PER + 1}` : `Mine ${LV[lv].mine + 1}, level ${lv % PER + 1}`) + (S.got || data.gold[lv] ? GI.icon("gold") : "");
     const items = ORDER.filter((k) => k in LV[lv].items), box = $("its"), key = items.join();
     if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = ""; items.forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.className = "it"; b.dataset.it = k; b.onclick = () => pick(k); box.append(b); }); }
     for (const b of box.children) { const k = b.dataset.it, n = S.inv[k], h = GI.icon(k) + `<span>${NAME[k]}</span>` + (n > 1 ? `<b>${n}</b>` : ""); if (b.dataset.n !== String(n)) { b.innerHTML = h; b.dataset.n = n; } b.disabled = !n; b.setAttribute("aria-pressed", sel === k); b.setAttribute("aria-label", `${NAME[k]}, ${n} left`); }
@@ -439,7 +538,7 @@
     const onBtn = document.activeElement && document.activeElement.matches("#g button") && input.device() === "keyboard";
     for (const [a, dx, dy] of [["left", -1, 0], ["right", 1, 0], ["up", 0, -1], ["down", 0, 1]]) {
       const first = p(a), again = input.down(a) && t > (hold[a] || Infinity);
-      if (first || again) { hold[a] = t + (first ? .3 : .02); if (sel || (S.full && (dy || cur >= 0) && opts().length)) { if (first) aim(dx, dy); } else if (dx) walk(dx); } else if (!input.down(a)) hold[a] = Infinity;
+      if (first || again) { hold[a] = t + (first ? .3 : .02); if (sel || (S.full && (dy || cur >= 0) && opts().length)) { if (first) aim(dx, dy); } else if (dx) walk(dx); else climb(dy); } else if (!input.down(a)) hold[a] = Infinity;
     }
     if (p("confirm") && !onBtn) { const o = opts(); if (o.length && !busy) choose(o[cur] || o[0]); else if (!busy && !S.lost) { snd.no(); if (!sel) msg("Pick a supply first."); } }
     if (p("undo")) { if (sel) pick(sel); else undo(); }
@@ -447,7 +546,7 @@
     if (p("rip")) rip(); if (p("second")) call(); if (p("turn")) turn(); if (p("swap")) swap(); if (p("redo")) restart();
     const items = ORDER.filter((k) => k in LV[lv].items); ["one", "two", "three", "four"].forEach((a, i) => { if (p(a) && items[i]) pick(items[i]); });
   }
-  function help() { $("ctl").innerHTML = ""; $("ctl").append(input.controlsTable({ actions: ["left", "right", "next", "confirm", "second", "turn", "rip", "swap", "undo", "redo", "pause", "help", "mute"] })); show("help"); }
+  function help() { document.querySelectorAll("#htab [data-m]").forEach((r) => (r.hidden = top() < r.dataset.m * PER));  $("ctl").innerHTML = ""; $("ctl").append(input.controlsTable({ actions: ["left", "right", "next", "confirm", "second", "turn", "rip", "swap", "undo", "redo", "pause", "help", "mute"] })); show("help"); }
 
   c2.addEventListener("pointerdown", (e) => { if (e.button) return; snd.wake(); if (document.activeElement) document.activeElement.blur(); const r = c2.getBoundingClientRect(); tap((e.clientX - r.left) / r.width * W0[2] + W0[0], (e.clientY - r.top) / r.height * W0[3] + W0[1]); });
   addEventListener("keydown", () => snd.wake()); addEventListener("pointerdown", () => snd.wake());

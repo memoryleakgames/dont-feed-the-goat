@@ -2,7 +2,7 @@
 
 - `js/rules.js` decides everything and draws nothing. `act(state, action)` returns the next state and a list of events; `js/game.js` plays the events back. Keep it that way, because the solver uses the same rules.
 - After any change to `js/rules.js` or `js/levels.js`, run `node tools/solve.js`. It must exit 0.
-- `js/levels.js`: maps are 10 by 7. `#` solid, `.` open, `d` dirt, `r` rock, `l` lava, `D`/`R` the same with gold inside, `*` loose gold, `M` you, `G` goat, `X` flag.
+- `js/levels.js`: maps are 10 by 7. `#` solid, `.` open, `d` dirt, `r` rock, `l` lava, `D`/`R` the same with gold inside, `*` loose gold, `i` ice, `o` loose boulder, `m` metal crate, `M` you, `G` goat, `X` flag.
 - Jokes in the rock (`eggs` in a level) must read as background, like buried fossils: tinted to the rock, no glow, no motion, never tappable. `buried()` in `js/mine.js` does the tinting.
 - The goat and miner are felt puppets rendered in Blender as separate parts. Scripts are in `tools/art/`; `rparts.py` renders the parts and `pack.py` writes `art/*.webp` and `js/parts.js`. Do not edit `js/parts.js` by hand.
 - Phones use the `lo` sheets, which have bigger heads. The whole cave always fits on screen. On a sideways phone (`sd`) the rock runs to the edges of the screen, the view closes in on the cave, and the buttons float over the rock.
@@ -10,3 +10,5 @@
 - Icons are SVG in `js/icons.js` and are also drawn on the canvas, so they must be valid XML.
 - Save key: `ml.gi.save`. A save stores the moves of the current level and replays them, so changing a level's map can cut a half-played level short. That is handled.
 - The menus follow the studio frame (square corners, black outlines, Rubik). The play area has its own look.
+- Three mines of 10 levels. `L.mine` comes from the level's position; `LOOK` in `js/mine.js` holds each mine's colors. Things that move by themselves (falling boulders, sliding crates) are drawn from `V.fly` in `js/game.js` while they move.
+- `window.GI_ALL = true` before the scripts unlocks every level. It is for test copies only and must not be in `index.html` here.

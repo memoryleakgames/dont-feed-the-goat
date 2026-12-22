@@ -51,9 +51,12 @@
       });
     },
     splash(x, y) { for (let i = 0; i < 12; i++) { const a = -Math.PI * hs(i, x), v = .5 + hs(i, y) * .6; add(.6, (c, u) => { c.globalAlpha = 1 - u * u; dot(c, x + Math.cos(a) * v * u, y + Math.sin(a) * v * u + u * u, .07 * (1 - u * .5), i % 2 ? "#5cc6ff" : "#1f8fe0"); }); } },
+    bits(x, y, color, n = 9) { for (let i = 0; i < n; i++) { const a = hs(i, x, y) * TAU, v = .4 + hs(i, y) * .5; add(.5, (c, u) => { c.globalAlpha = 1 - u * u; dot(c, x + Math.cos(a) * v * u, y + Math.sin(a) * v * u + u * u * .4, .08 * (1 - u * .6), color); }); } },
+    pullLines(x, y, f, len) { for (let i = 0; i < 7; i++) add(.35, (c, u) => { c.globalAlpha = 1 - u; c.strokeStyle = i % 2 ? "#ffd43b" : "#fff"; c.lineWidth = .05; c.beginPath(); for (let q = 0; q <= 4; q++) c.lineTo(x + f * (len * (1 - u) + .3) * (.6 + q * .1), y + (hs(i, 4) - .5) * .6 + (q % 2 ? .05 : -.05)); c.stroke(); }, i * .09); },
     steam(cells) { cells.forEach(([x, y]) => { for (let i = 0; i < 4; i++) add(1.2, (c, u) => { c.globalAlpha = .6 * (1 - u) * Math.min(1, u * 5); dot(c, x + .2 + hs(i, x, y) * .6 + Math.sin(u * 5 + i) * .08, y + .2 - u * 1.1, .12 + u * .22, "#eef4f7"); }, i * .09); }); },
     smoke(who, dur) { for (let i = 0; i < dur * 7; i++) add(1, (c, u) => { c.globalAlpha = .6 * (1 - u); dot(c, who.x + .5 + (hs(i, 9) - .5) * .5 + Math.sin(u * 4 + i) * .06, who.y - .1 - u * .8, .06 + u * .14, "#6a5a66"); }, i / 7); },
-    exhaust(x, y) { for (let i = 0; i < 3; i++) { const h = Math.random(); add(.4, (c, u) => { c.globalAlpha = 1 - u; blob(c, x + (h - .5) * .5, y + u * .9, .34 * (1 - u * .4), ["#ff7a33", "#ffcf5c", "#b8dc4a"][i], h * 6); }); } },
+    exhaust(x, y, d = 0) { // d: which way it blows, 0 for straight down
+      for (let i = 0; i < 3; i++) { const h = Math.random(); add(.4, (c, u) => { c.globalAlpha = 1 - u; blob(c, x + (d ? d * u * .9 : (h - .5) * .5), y + (d ? (h - .5) * .4 : u * .9), .34 * (1 - u * .4), ["#ff7a33", "#ffcf5c", "#b8dc4a"][i], h * 6); }); } },
     confetti() { for (let i = 0; i < 46; i++) { const x = .8 + hs(i, 1) * 8.4, col = ["#ffcf5c", "#ff7a33", "#5cc6ff", "#7ed957", "#ff8fa8"][i % 5]; add(2.2, (c, u) => { c.translate(x + Math.sin(u * 7 + i) * .3, .3 + u * 6.4 * (.6 + hs(i, 2) * .4)); c.rotate(u * 9 + i); c.globalAlpha = u > .8 ? (1 - u) * 5 : 1; c.fillStyle = col; c.fillRect(-.07, -.04, .14, .08); }, hs(i, 5) * .5); } },
     gas(c, cells, t) { // the cloud itself, drawn while it hangs around
       for (const [x, y] of cells) for (let i = 0; i < 3; i++) { c.globalAlpha = .42; dot(c, x + .25 + i * .25 + Math.sin(t * .9 + x * 2 + i * 2) * .09, y + .3 + hs(x, y, i) * .45 + Math.cos(t * .7 + y + i) * .06, .27 + hs(i, x, y) * .1, i % 2 ? "#a9d646" : "#86b83a"); }

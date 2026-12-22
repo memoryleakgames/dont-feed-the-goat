@@ -50,6 +50,9 @@
       case "swell": p.torso = 1; p.head = "shock"; p.sy = 1 + S(u * PI * 5) * .05 * (1 - u); p.aN = ["low", .5]; p.aF = ["low", -.5]; break;
       case "toot": p.torso = u < .3 ? 1 : 0; p.head = "shock"; p.aN = ["low", 2.6 + S(t * 26) * .15]; p.aF = ["low", -2.6 - S(t * 26) * .15]; p.lN = .35; p.lF = -.3; p.sy = u < .3 ? .88 : 1.08; break;
       case "ride": p.head = "shock"; p.aN = ["low", 2.7 + S(t * 34) * .2]; p.aF = ["low", -2.7 - S(t * 34) * .2]; p.lN = .5; p.lF = .2; break;
+      case "hang": case "climb": { const w = a.do === "climb" ? S(t * 14) : S(t * 1.6) * .15; p.aN = ["low", 2.75 + w * .25]; p.aF = ["low", -2.75 + w * .25]; p.lN = .25 + w * .3; p.lF = -.1 - w * .3; p.lean = still ? 0 : S(t * 1.6) * .04; p.head = a.do === "climb" ? "strain" : p.head; if (p.head === "strain") p.head = "open"; break; }
+      case "pull": p.aF = ["low", -1.45 + S(t * 45) * .03]; p.aN = ["low", -1.2]; p.item = ["mag", "F", 1.5]; p.lean = -.16; p.lN = .2; p.lF = -.2; p.head = "shock"; break;
+      case "flat": p.sy = .3 + S(t * 2.4) * .008; p.aN = ["low", 1.2]; p.aF = ["low", -1.2]; p.head = t % 1.6 < .16 ? "blink" : "shock"; break;
       case "crispy": p.head = u < .5 ? "shock" : (t % 1.6 < .16 ? "blink" : "shock"); p.aN[1] = .2; p.aF[1] = -.2; break;
       case "whoa": p.head = "shock"; p.aN = ["idle", .1]; p.aF = ["low", -.4]; p.lean = -.1; break;
       case "win": { const h = Math.abs(S(t * 6)); p.dy = h * .5; p.head = "happy"; p.aN = ["low", 2.6 + S(t * 12) * .25]; p.aF = ["low", -2.6 - S(t * 12) * .25]; p.sy = 1 - .06 * (1 - h); break; }
@@ -78,6 +81,12 @@
       case "bonk": p.horns = "iron"; p.head = "shock"; p.hr = -.2 + S(t * 18) * .1 * (1 - u); p.lean = -.05 * (1 - u); break;
       case "swell": p.head = "shock"; p.body = 2; p.bs = 1 + .16 * ease(u) + S(t * 50) * .02; p.l = [.12, .1, -.12, -.1]; p.hr = S(t * 40) * .03; break;
       case "rocket": p.head = "shock"; p.body = 1; p.lean = -1.2; p.l = [.7, .5, -.6, -.4]; p.tail = .6; p.hr = .5; p.bs = 1 + S(t * 60) * .02; break;
+      case "blow": p.head = u < .3 ? "strain" : "burp"; p.hr = u < .3 ? -.25 * ease(u / .3) : .05; p.hx = u < .3 ? 0 : .06; p.bs = 1 + (u < .3 ? .1 * u / .3 : .1 * (1 - u)); break;
+      case "stick": p.head = "shock"; p.lean = .06; p.bs = 1 + S(t * 60) * .015; p.tail = -1 + S(t * 50) * .2; p.l = [.2, .15, -.15, -.2]; break;
+      case "tongue": p.head = "burp"; p.hr = .1 + S(t * 40) * .015; p.hx = .1; p.lean = .05; p.tail = S(t * 30) * .3; break;
+      case "jet": p.head = "burp"; p.body = 1; p.hr = .1; p.lean = .1; p.l = [.9, .7, -.9, -.7]; p.tail = -.9 + S(t * 50) * .2; p.bs = 1 + S(t * 60) * .02; p.dy = .25; break;
+      case "float": p.head = t % 1.7 < .2 ? "blink" : "shock"; p.body = 2; p.bs = 1.3 + S(t * 5) * .03; p.l = [.35 + S(t * 4) * .15, .2, -.3 - S(t * 4) * .15, -.2]; p.lean = S(t * 3) * .08; p.tail = S(t * 9) * .2; p.dy = .15; break;
+      case "flat": p.sy = .3 + S(t * 2.1) * .008; p.head = t % 1.8 < .16 ? "blink" : "shock"; p.l = [.5, .4, -.5, -.4]; break;
       case "crispy": p.head = "shock"; p.hr = S(t * 3) * .04; break;
       case "win": { const h = Math.abs(S(t * 6 + 1)); p.dy = h * .4; p.head = h > .5 ? "idle" : "blink"; p.l = [h * .3, h * .3, -h * .3, -h * .3]; p.tail = S(t * 20) * .4; break; }
       default:
@@ -98,8 +107,8 @@
       c.restore();
     };
     c.save();
-    c.translate(a.x + .5 + (a.ox || 0), a.y + 1.02);
-    if (!a.air) { c.fillStyle = "#00000050"; c.beginPath(); c.ellipse(0, -.01, a.who === "man" ? .3 : .42, .05, 0, 0, PI * 2); c.fill(); }
+    c.translate(a.x + .5 + (a.ox || 0), a.y + 1.02 + (a.oy || 0));
+    if (!a.air && a.do !== "hang" && a.do !== "climb") { c.fillStyle = "#00000050"; c.beginPath(); c.ellipse(0, -.01, a.who === "man" ? .3 : .42, .05, 0, 0, PI * 2); c.fill(); }
     c.scale(K * a.f, K * p.sy);
     c.translate(a.who === "goat" ? -.5 : -.05, -p.dy);
     if (p.lean) { const cx = a.who === "goat" ? .3 : 0, cy = a.do === "rocket" ? -1.4 : 0; c.translate(cx, cy); c.rotate(p.lean); c.translate(-cx, -cy); }
@@ -127,7 +136,7 @@
   // where a joint is on the board right now, for things that come out of it
   function spot(a, joint, small) {
     const j = P[a.who].piv[joint], K = SIZE[a.who][small ? "small" : "big"][0];
-    return [a.x + .5 + (a.ox || 0) + (j[0] - (a.who === "goat" ? .5 : .05)) * K * a.f, a.y + 1 - j[1] * K];
+    return [a.x + .5 + (a.ox || 0) + (j[0] - (a.who === "goat" ? .5 : .05)) * K * a.f, a.y + 1 + (a.oy || 0) - j[1] * K];
   }
   GI.actors = { load, draw, spot };
 })();
