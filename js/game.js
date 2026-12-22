@@ -59,10 +59,10 @@
     if (mode === "up") {
       const wide = vw > 600, k = wide ? 1.5 : 1, s = vh < 700 ? .86 : 1, rest = wide ? 610 : vh < 700 ? 340 : 400, q = Math.min(ts, 1.2);
       T = Math.min(vw / cw, (vh - rest) / rh);
-      v = { h: 27 * k, f: 15 * k * q, fs: 13 * k * q, fg: 22 * k, gap: 11 * k * s, g2: 8 * k, ih: 88 * k * s, ic: 56 * k * s, bh: 50 * k * s, bi: 22 * k, rd: 14 * k, c: 0 };
+      v = { h: 27 * k, f: 15 * k * q, fs: 13 * k * q, fg: 22 * k, gap: 11 * k * s, g2: 8 * k, ih: 88 * k * s, ic: 56 * k * s, bh: 50 * k * s, bi: 28 * k, rd: 14 * k, c: 0 };
     } else if (mode === "sd") {
       const bh = Math.max(44, Math.min(66, (vh - 34) / 5)), q = Math.min(ts, 1.15);
-      v = { h: 17 * q, f: 14 * q, fs: 12 * q, fg: 13 * q, gap: 8, g2: vh < 330 ? 4 : 7, ih: bh, ic: bh * .8, bh, bi: bh * .42, rd: 12, c: Math.max(58, bh * 1.12), cr: Math.max(72, bh * 1.25) };
+      v = { h: 17 * q, f: 14 * q, fs: 12 * q, fg: 13 * q, gap: 8, g2: vh < 330 ? 4 : 7, ih: bh, ic: bh * .8, bh, bi: bh * .52, rd: 12, c: Math.max(58, bh * 1.12), cr: Math.max(72, bh * 1.25) };
       // The rock runs to the edges of the screen. Only the cave has to stay clear of the buttons.
       const box = cave(), l = inset[0] + safe + v.c + 14, r = inset[2] + safe + v.cr + 14, w = innerWidth - l - r;
       T = Math.min(w / (box[2] - box[0] + .3), vh / (box[3] - box[1] + .75), 120);
@@ -71,7 +71,7 @@
     } else {
       const c = Math.max(310, Math.min(560, vw * .2)) * (ts > 1 ? 1.25 : 1), k = Math.min(c / 360, vh / 790);
       T = Math.min((vw - c - 90 * Math.min(1, k)) / cw, (vh - 40) / rh);
-      v = { h: 40 * k, f: 18 * k * (ts > 1 ? 1.1 : 1), fs: 15.5 * k, fg: 32 * k, gap: 20 * k, g2: 12 * k, ih: 134 * k, ic: 92 * k, bh: 58 * k, bi: 28 * k, rd: 18 * k, c };
+      v = { h: 40 * k, f: 18 * k * (ts > 1 ? 1.1 : 1), fs: 15.5 * k, fg: 32 * k, gap: 20 * k, g2: 12 * k, ih: 134 * k, ic: 92 * k, bh: 58 * k, bi: 34 * k, rd: 18 * k, c };
     }
     if (mode !== "sd") W0 = [trim, trim, cw, rh];
     v.t = T;

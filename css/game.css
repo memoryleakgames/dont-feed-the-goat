@@ -89,3 +89,4 @@ html.ml-reduce-motion .hot { animation: none; box-shadow: 0 0 0 4px var(--u2); }
 @media (max-height: 430px) { .tbox { padding-left: 170px; padding-right: 10px; } .tbox .col { margin-left: -160px; } }
 
 #end .big { color: var(--ink); }
+.sd #g .bt:disabled svg { opacity: .45; }
