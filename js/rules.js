@@ -1,4 +1,4 @@
-/* Goat Included: the rules. No drawing and no sound in here, so tools/solve.js can play every level by itself.
+/* Don't Feed the Goat: the rules. No drawing and no sound in here, so tools/solve.js can play every level by itself.
  *
  * Board cells: ' ' open, 'd' dirt, 'r' rock, '#' the mine wall (never breaks), 'l' lava, 'c' cooled lava,
  * 'g' goat gas, 'X' the way out. Mine 2: 'i' ice (only heat melts it), 'o' a loose boulder, 'O' the same boulder

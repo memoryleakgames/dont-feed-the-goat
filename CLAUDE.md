@@ -1,4 +1,6 @@
-# Goat Included
+# Don’t Feed the Goat
+
+- First called Goat Included; `GI` in the code and the `ml.gi.save` key come from that name and stay.
 
 - `js/rules.js` decides everything and draws nothing. `act(state, action)` returns the next state and a list of events; `js/game.js` plays the events back. Keep it that way, because the solver uses the same rules.
 - After any change to `js/rules.js` or `js/levels.js`, run `node tools/solve.js`. It must exit 0.

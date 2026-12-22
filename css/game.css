@@ -1,4 +1,4 @@
-/* Goat Included. Colors: --u0 page, --u1 panel, --u2 yellow, --u3 cream. Sizes (--f, --t, ...) come from layout() in js/game.js. */
+/* Don't Feed the Goat. Colors: --u0 page, --u1 panel, --u2 yellow, --u3 cream. Sizes (--f, --t, ...) come from layout() in js/game.js. */
 @font-face { font-family: "Lilita One"; font-weight: 400; font-display: swap; src: url(../fonts/lilita-one.woff2) format("woff2"); }
 @font-face { font-family: Nunito; font-weight: 800; font-display: swap; src: url(../fonts/nunito-800.woff2) format("woff2"); }
 :root { --u0: #241423; --u1: #3a2035; --u2: #ffcf5c; --u3: #f8ecd2; --ink: #2b1a30; --show: "Lilita One", Impact, sans-serif; color-scheme: dark; }
@@ -90,3 +90,4 @@ html.ml-reduce-motion .hot { animation: none; box-shadow: 0 0 0 4px var(--u2); }
 
 #end .big { color: var(--ink); }
 .sd #g .bt:disabled svg { opacity: .45; }
+@media (max-aspect-ratio: 3/4) { .logo { font-size: clamp(44px, 18vw, 170px); } }

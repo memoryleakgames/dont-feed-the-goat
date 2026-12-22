@@ -1,4 +1,4 @@
-/* Goat Included: the levels. After changing one, run: node tools/solve.js
+/* Don't Feed the Goat: the levels. After changing one, run: node tools/solve.js
  *
  * map: 10 by 7. '#' mine wall, 'd' dirt, 'r' rock, 'l' lava, '.' open, 'X' the way out (never on the outer edge),
  *      'M' you, 'G' the goat. Mine 2 adds 'i' ice and 'o' a loose boulder; mine 3 adds 'm' a metal crate. The nugget: '*' in the open, 'D' inside dirt, 'R' inside rock.

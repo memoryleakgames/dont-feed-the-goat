@@ -1,4 +1,4 @@
-/* Goat Included: playing, menus, saving. The rules live in js/rules.js; this file shows what they decide. */
+/* Don't Feed the Goat: playing, menus, saving. The rules live in js/rules.js; this file shows what they decide. */
 (function () {
   "use strict";
   const GI = window.GI, R = GI.rules, LV = GI.LEVELS, FX = GI.fx, snd = GI.snd, A = GI.actors, set = ML.input.settings;

@@ -1,4 +1,4 @@
-# Goat Included
+# Don’t Feed the Goat
 
 You’re stuck in a mine with a goat that eats anything. Feed it dynamite, beans and hot sauce to get out.
 
