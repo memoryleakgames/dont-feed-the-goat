@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Goat Included · MemoryLeak Games</title>
+<meta name="description" content="You bought a gold mine online without reading the listing. The goat was included. A calm, silly puzzle game with no clock and unlimited undo. Free in your browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#241423">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="canonical" href="https://memoryleakgames.com/goat-included/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<main id="g" inert>
+  <div id="pl" class="p"></div>
+  <div id="b">
+    <div id="cam"><canvas id="c0"></canvas><canvas id="c1"></canvas><canvas id="c2" role="img" aria-label="Side view of the mine"></canvas></div>
+    <div id="win" hidden role="dialog" aria-label="Level finished">
+      <p id="wt" class="big"></p><p id="wq"></p><p id="wg"></p>
+      <div class="row"><button id="wback" type="button" class="bt" hidden>Go back and wait</button><button id="wnext" type="button" class="bt go" data-ml-default>Next level</button><button id="wagain" type="button" class="bt" data-ml-back>Play it again</button></div>
+    </div>
+  </div>
+  <div id="pr" class="p"></div>
+</main>
+
+<!-- The panel pieces. js/game.js hands them to the left or right side to suit the screen. -->
+<div id="parts" hidden>
+  <div id="hd"><h1 id="nm"></h1><span id="lv"></span></div>
+  <div id="tip"><p id="msg" aria-live="polite"></p><button id="be" type="button" hidden></button></div>
+  <div id="its" role="group" aria-label="Your supplies"></div>
+  <div id="act"><button id="go" type="button" class="bt go"></button><button id="ca" type="button" class="bt"></button><button id="tu" type="button" class="bt"></button></div>
+  <div id="sys"><button id="un" type="button" class="bt"></button><button id="re" type="button" class="bt"></button><button id="me" type="button" class="bt"></button></div>
+</div>
+
+<section id="title" class="full">
+  <canvas id="tc" aria-hidden="true"></canvas>
+  <div class="tbox">
+    <h1 class="logo"><span>Goat</span> <span>Included</span></h1>
+    <p>Gold mine for sale. As is. No returns.</p>
+    <div class="col">
+      <button id="tplay" type="button" class="bt go" data-ml-default>Dig in</button>
+      <div class="row"><button id="tlev" type="button" class="bt">Levels</button><button id="thelp" type="button" class="bt">How to play</button><button id="tset" type="button" class="bt">Settings</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="story" class="sheet" hidden role="dialog" aria-modal="true" aria-label="How you got here"><div class="in">
+  <div class="card ad" data-card>
+    <canvas id="photo" role="img" aria-label="The photo from the listing: a mine, badly lit, with most of a goat in the way"></canvas>
+    <div><h2>Gold mine, $200 OBO</h2><p class="dim">Posted 3:12 a.m. · 0 people are watching this</p><p>Lightly used. Lots of natural light. Some gold left, probably. As is, no returns, please stop asking questions.</p><p><b>Goat included.</b></p></div>
+  </div>
+  <div class="card chat" data-card hidden><p class="me">hi is this still available</p><p>yes</p><p class="me">what does “goat included” mean</p><p>yes</p><p class="me">ok sending the money</p><p>no returns</p></div>
+  <div class="card" data-card hidden><h2>So here you are.</h2><p>You drove four hours. You walked in. The entrance fell down behind you, very politely, like it had been waiting.</p><p>You have a few supplies and one goat. It has already eaten the map.</p><p><b>Get both of you to the flag.</b></p></div>
+  <div class="row"><button id="snext" type="button" class="bt go" data-ml-default>Next</button><button id="sskip" type="button" class="bt" data-ml-back>Skip</button></div>
+</div></section>
+
+<section id="menu" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Menu"><div class="in">
+  <div class="top"><h2>Taking a break</h2><button type="button" class="x" data-ml-back data-close aria-label="Close">×</button></div>
+  <div class="grid2"><button id="mres" type="button" class="bt go" data-close data-ml-default>Keep digging</button><button id="mskip" type="button" class="bt">Skip this level</button><button id="mlev" type="button" class="bt">Levels</button><button id="mhelp" type="button" class="bt">How to play</button><button id="mset" type="button" class="bt">Settings</button><button id="mquit" type="button" class="bt">Title screen</button></div>
+  <p class="dim">The game saves every move, so you can leave whenever you like.</p>
+</div></section>
+
+<section id="levels" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Levels"><div class="in wide">
+  <div class="top"><h2>Mine 1: the bargain</h2><span id="lgold"></span><button type="button" class="x" data-ml-back data-close aria-label="Close">×</button></div>
+  <div id="tiles"></div>
+</div></section>
+
+<section id="help" class="sheet" hidden role="dialog" aria-modal="true" aria-label="How to play"><div class="in wide">
+  <div class="top"><h2>How to play</h2><button type="button" class="x" data-ml-back data-close aria-label="Close">×</button></div>
+  <p>Get yourself <b>and the goat</b> to the flag. Every supply does one thing in your hands and something else in the goat. There’s no clock, and you can undo as much as you like.</p>
+  <table id="htab"><thead><tr><th scope="col">Supply</th><th scope="col">You use it</th><th scope="col">The goat eats it</th></tr></thead><tbody>
+    <tr><th scope="row" data-ic="pick">Pickaxe</th><td>Chips one dirt block</td><td>Iron horns, and a run through rock</td></tr>
+    <tr><th scope="row" data-ic="dyn">Dynamite</th><td>Blows a round hole</td><td>Burps a long, straight blast</td></tr>
+    <tr><th scope="row" data-ic="beans">Beans</th><td>Toots you up to a ledge</td><td>Fills the space behind it with gas</td></tr>
+    <tr><th scope="row" data-ic="water">Water</th><td>Cools a little lava</td><td>Cools a whole pool. You’ll see how.</td></tr>
+  </tbody></table>
+  <ul><li>Tap the ground to walk. Tap a supply, then a glowing spot, yourself or the goat.</li><li>Feed the goat up to two snacks, then press <b>Let it rip!</b></li><li>You climb one block. The goat climbs two.</li><li>Burps come out the front and farts come out the back, so mind which way the goat faces.</li><li>Gold is a bonus. If the goat swallows it, wait three turns.</li></ul>
+  <div id="ctl"></div>
+</div></section>
+
+<section id="settings" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Settings"><div class="in wide">
+  <div class="top"><h2>Settings</h2><button type="button" class="x" data-ml-back data-close aria-label="Close">×</button></div>
+  <p class="dim">These settings are shared by every MemoryLeak game.</p>
+  <div id="spanel"></div>
+  <div class="row"><button id="full" type="button" class="bt">Full screen</button><button id="wipe" type="button" class="bt">Start over from level 1</button></div>
+</div></section>
+
+<section id="end" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Mine 1 finished"><div class="in">
+  <h2 class="big">You’re out!</h2>
+  <p id="etext"></p>
+  <p>You check the listing again. In very small print, it says <b>“1 of 3.”</b></p>
+  <p class="dim">Mines 2 and 3 are still being dug.</p>
+  <div class="row"><button id="elev" type="button" class="bt go" data-ml-default>Levels</button><button id="etitle" type="button" class="bt" data-ml-back>Title screen</button></div>
+</div></section>
+
+<script src="js/input.js"></script>
+<script src="js/save.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/mine.js"></script>
+<script src="js/lava.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/game.js"></script>
+<script src="https://memoryleakgames.com/brand/arcade-bar.js" data-mode="corner" data-corner="top-left" defer></script>
+<script src="https://memoryleakgames.com/brand/home-screen-tip.js" defer></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4a791e67596e4e0abd8a92e2fd5c1e85"}'></script>
+</body>
+</html>
