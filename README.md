@@ -11,3 +11,5 @@ Plain JavaScript with no build step and no server: open `index.html`.
 `node tools/solve.js` plays every level by itself and proves each can be finished with and without the gold. Add a level number to check only that one, and `--all` to list every way to do it.
 
 Part of [MemoryLeak Games](https://memoryleakgames.com).
+
+Recorded sounds: Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com) (CC0).

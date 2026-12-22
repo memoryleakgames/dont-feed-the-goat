@@ -168,7 +168,7 @@
       a.who === "man" ? snd.step() : snd.clop();
       if (!dy) await tween(.17, (u) => { a.x = x0 + dx * u; });
       else if (dy < 0) await tween(.26 + .07 * -dy, (u) => { a.air = u < 1; const up = Math.min(1, u * 1.6); a.y = y0 + dy * (1 - (1 - up) * (1 - up)) - Math.sin(u * Math.PI) * .18; a.x = x0 + dx * Math.max(0, (u - .3) / .7); });
-      else { await tween(.12 * Math.max(1, Math.sqrt(dy)) + (dx ? .13 : 0), (u) => { a.air = u < 1; const s = dx ? Math.max(0, (u - .35) / .65) : u; a.x = x0 + dx * Math.min(1, u * 2.2); a.y = y0 + dy * s * s; }); if (dy > 1 || fall) { snd.thud(); shake = .1; } }
+      else { await tween(.12 * Math.max(1, Math.sqrt(dy)) + (dx ? .13 : 0), (u) => { a.air = u < 1; const s = dx ? Math.max(0, (u - .35) / .65) : u; a.x = x0 + dx * Math.min(1, u * 2.2); a.y = y0 + dy * s * s; }); if (dy > 1 || fall) { snd.land(); shake = .1; } }
     }
     a.do = "idle"; a.do = rest(a); a.air = false;
   }
@@ -186,7 +186,7 @@
           look(kp); acting(m, "offer", .4, { it: e.it }); await wait(.32); if (!alive()) return;
           acting(k, "eat", .95); snd.munch(); FX.say("nom nom", k.x + .5, k.y - .1, "#ffe9b8", .8); await wait(.3); m.do = "idle"; await wait(.45); k.plump = e.n; await wait(.2); k.do = "idle"; break;
         case "eat":
-          acting(m, "eat", 1); snd.munch(); FX.say("nom nom", m.x + .5, m.y - .1, "#ffe9b8", .8); await wait(1); if (!alive()) return;
+          acting(m, "eat", 1); snd.munch("m"); FX.say("nom nom", m.x + .5, m.y - .1, "#ffe9b8", .8); await wait(1); if (!alive()) return;
           acting(m, "swell", .7); snd.rumble(); m.plump = 1; await wait(.7); m.do = "idle"; break;
         case "chip": look(e.p); acting(m, "swing", .55); await wait(.36); if (!alive()) return; snd.chip(); grid(e.g); FX.dust([e.p]); shake = .07; await wait(.2); m.do = "idle"; break;
         case "fuse": look(e.p); acting(m, "toss", .5, { it: "dyn" }); await wait(.3); if (!alive()) return; V.fuse = 1; { const im = GI.iconImg("dyn"), p = e.p; snd.fuse(); acting(m, "duck"); await tween(.75, (u) => { V.fuse = { im, p, u }; }); V.fuse = null; } break;
@@ -196,25 +196,25 @@
           e.big ? snd.big() : snd.boom(); FX.flame(cells.filter(([x, y]) => old[R.idx(x, y)] !== "#" && old[R.idx(x, y)] !== "l"), e.big);
           FX.dust(cells.filter(([x, y]) => R.breaks(old[R.idx(x, y)]) && !R.breaks(e.g[R.idx(x, y)])), "#8fa9ba"); grid(e.g); shake = e.big ? .55 : .28;
           input.rumble(undefined, e.big ? 400 : 160, e.big ? 1 : .6);
-          if (e.big) { FX.say("KA-BOOOM!", 5, 3.4, "#ffcf5c", 1.6); m.crispy = k.crispy = true; m.do = "whoa"; k.do = "crispy"; FX.smoke(m, 1.4); FX.smoke(k, 1.4); }
+          if (e.big) { snd.cough(); FX.say("KA-BOOOM!", 5, 3.4, "#ffcf5c", 1.6); m.crispy = k.crispy = true; m.do = "whoa"; k.do = "crispy"; FX.smoke(m, 1.4); FX.smoke(k, 1.4); }
           await wait(e.big ? 1.15 : .5); if (m.do === "duck") m.do = "idle"; break;
         }
         case "burp":
           closeUp(k); await wait(small ? .25 : 0); acting(k, "burp", 1.35); await wait(.5); if (!alive()) return;
-          { snd.burp(); const p = A.spot(k, "mouth", small); FX.say("BUUUURP!", k.x + .5, k.y - .25, "#ffb13d", 1.25); FX.burp(p[0], p[1], k.f, Math.max(1, e.n)); shake = .15; if (m.do === "idle") acting(m, "whoa"); }
+          { snd.burp(); const p = A.spot(k, "mouth", small); FX.say("BUUUURP!", k.x + .5, k.y - .25, "#ffb13d", 1.25); FX.burp(p[0], p[1], k.f, Math.max(1, e.n)); shake = .15; if (m.do === "idle") { acting(m, "whoa"); snd.gasp(); }; }
           await wait(.42); closeUp(null, false); break;
         case "fart":
           closeUp(k); await wait(small ? .25 : 0); acting(k, "fart", 1.7); await wait(.58); if (!alive()) return;
-          { snd.fart(); const p = A.spot(k, "butt", small); FX.say("PFFFRRRT!", k.x + .5, k.y - .25, "#c9ee4f", 1.2); FX.puff(p[0], p[1], k.f, 12); if (m.do === "idle") acting(m, "whoa"); }
+          { snd.fart(); const p = A.spot(k, "butt", small); FX.say("PFFFRRRT!", k.x + .5, k.y - .25, "#c9ee4f", 1.2); FX.puff(p[0], p[1], k.f, 12); if (m.do === "idle") { acting(m, "whoa"); snd.gasp(); }; }
           await wait(.75); closeUp(null, false); break;
         case "gas": { const g = V.g.slice(); for (const p of e.cells) { if (!alive()) return; g[R.idx(p[0], p[1])] = "g"; grid(g.slice()); await wait(.035); } grid(e.g); await wait(.25); break; }
         case "boost": {
           look(e.to); m.f = e.to[0] > e.from[0] ? 1 : -1; snd.toot(); acting(m, "toot", .7); FX.say("toot!", e.from[0] + .5, e.from[1] - .2, "#c9ee4f"); FX.puff(e.from[0] + .5, e.from[1] + .7, m.f, 10); m.plump = 0; m.air = true;
-          await tween(.7, (u) => { const up = Math.min(1, u * 1.45); m.y = e.from[1] + (e.to[1] - e.from[1]) * (1 - (1 - up) ** 2) - Math.sin(Math.max(0, u - .55) / .45 * Math.PI) * .3; m.x = e.from[0] + (e.to[0] - e.from[0]) * Math.max(0, (u - .5) * 2); }); m.air = false; m.do = "idle"; snd.thud(); break;
+          await tween(.7, (u) => { const up = Math.min(1, u * 1.45); m.y = e.from[1] + (e.to[1] - e.from[1]) * (1 - (1 - up) ** 2) - Math.sin(Math.max(0, u - .55) / .45 * Math.PI) * .3; m.x = e.from[0] + (e.to[0] - e.from[0]) * Math.max(0, (u - .5) * 2); }); m.air = false; m.do = "idle"; snd.land(); break;
         }
         case "pee": {
           closeUp(k); await wait(small ? .25 : 0); acting(k, "pee", 1.5); await wait(.28); if (!alive()) return;
-          const p = A.spot(k, "pee", small); p[0] = k.x + .5 + k.f * .05 + (k.ox || 0); snd.pee(); FX.say(e.hit ? "ahhhhh" : "oops", k.x + .5, k.y - .25, "#ffe45c"); FX.stream(p[0], p[1], e.to[0] + .5, e.to[1] + (e.hit ? .1 : .95), 1.15); if (m.do === "idle") acting(m, "whoa");
+          const p = A.spot(k, "pee", small); p[0] = k.x + .5 + k.f * .05 + (k.ox || 0); snd.pee(); FX.say(e.hit ? "ahhhhh" : "oops", k.x + .5, k.y - .25, "#ffe45c"); FX.stream(p[0], p[1], e.to[0] + .5, e.to[1] + (e.hit ? .1 : .95), 1.15); if (m.do === "idle") { acting(m, "whoa"); snd.gasp(); };
           await wait(.55); closeUp(null, false); await wait(.35); break;
         }
         case "cool": { const old = V.g, cells = []; e.g.forEach((v, i) => { if (v === "c" && old[i] === "l") cells.push([i % R.W, (i / R.W) | 0]); }); snd.cool(); FX.steam(cells); FX.say("tssssss", e.at[0] + .5, e.at[1] - .2, "#dff2ff"); await wait(.2); if (!alive()) return; grid(e.g); await wait(.5); break; }
@@ -228,7 +228,7 @@
           acting(k, "bonk", .5); snd.thud(); shake = .12; FX.say("bonk", k.x + .5, k.y - .15, "#fff", .8); await wait(.45); k.do = "idle"; break;
         }
         case "rocket": {
-          closeUp(k); acting(k, "swell", 1); snd.rumble(); FX.say("uh oh", k.x + .5, k.y - .25, "#c9ee4f"); if (m.do === "idle") acting(m, "whoa"); await wait(1); if (!alive()) return; closeUp(null, false);
+          closeUp(k); acting(k, "swell", 1); snd.rumble(); FX.say("uh oh", k.x + .5, k.y - .25, "#c9ee4f"); if (m.do === "idle") { acting(m, "whoa"); snd.gasp(); }; await wait(1); if (!alive()) return; closeUp(null, false);
           if (e.ride) { const x = m.x, y = m.y; acting(m, "ride"); m.air = true; await tween(.22, (u) => { m.x = x + (k.x - x) * u; m.y = y + (k.y - .45 - y) * u; }); }
           acting(k, "rocket"); k.air = true; snd.rocket(); input.rumble(undefined, 700, .8);
           const y0 = e.from[1], y1 = e.to[1], x = e.from[0]; let last = y0;
@@ -239,7 +239,7 @@
           if (!alive()) return; FX.say("WHEEEE!", x + .5, y1 + 1.2, "#ffcf5c", 1.2); await wait(.3); k.air = m.air = false; k.do = "idle"; if (e.ride) { m.y = y1; m.do = "idle"; } break;
         }
         case "jet": {
-          closeUp(k); acting(k, "swell", 1); snd.rumble(); FX.say("uh oh", k.x + .5, k.y - .25, "#ff7a33"); if (m.do === "idle") acting(m, "whoa"); await wait(1); if (!alive()) return; closeUp(null, false);
+          closeUp(k); acting(k, "swell", 1); snd.rumble(); FX.say("uh oh", k.x + .5, k.y - .25, "#ff7a33"); if (m.do === "idle") { acting(m, "whoa"); snd.gasp(); }; await wait(1); if (!alive()) return; closeUp(null, false);
           const x0 = e.from[0], x1 = e.to[0], y = e.from[1], f = k.f; let last = x0;
           if (e.ride) { const x = m.x, my = m.y; m.f = f; acting(m, "ride"); m.air = true; await tween(.22, (u) => { m.x = x + (k.x - x) * u; m.y = my + (y - .5 - my) * u; }); if (!alive()) return; }
           acting(k, "jet"); k.air = true; snd.rocket(); snd.fire(); input.rumble(undefined, 600, .8); FX.say("SKRRRRT!", x0 + .5, y - .5, "#ff7a33", 1.2);
@@ -250,7 +250,7 @@
           if (!alive()) return; snd.thud(); shake = .2; FX.say("bonk", k.x + .5, y - .3, "#fff", .8); k.air = m.air = false; k.do = "idle"; if (e.ride) { m.x = x1; m.y = y; m.do = "idle"; } await wait(.25); break;
         }
         case "balloon": {
-          closeUp(k); acting(k, "swell", 1); snd.blow(); FX.say("uh oh", k.x + .5, k.y - .25, "#ff9ccb"); if (m.do === "idle") acting(m, "whoa"); await wait(.9); if (!alive()) return; closeUp(null, false);
+          closeUp(k); acting(k, "swell", 1); snd.blow(); FX.say("uh oh", k.x + .5, k.y - .25, "#ff9ccb"); if (m.do === "idle") { acting(m, "whoa"); snd.gasp(); }; await wait(.9); if (!alive()) return; closeUp(null, false);
           acting(k, "float"); k.air = true; snd.float(); const f = k.f, hold = (x, y) => { k.x = x; k.y = y; if (e.ride) { m.x = x - f * .42; m.y = y; } };
           if (e.ride) { m.f = f; acting(m, "ride"); m.air = true; }
           for (let i = 1; i < e.path.length; i++) { const a = e.path[i - 1], b = e.path[i]; await tween(.24, (u) => hold(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)); if (!alive()) return; }
@@ -259,7 +259,7 @@
         case "fire": {
           closeUp(k); await wait(small ? .25 : 0); acting(k, "burp", 1.35); await wait(.5); if (!alive()) return;
           const p = A.spot(k, "mouth", small), old = V.g, n = e.cells.length, was = (v) => e.cells.filter((q) => old[R.idx(q[0], q[1])] === v);
-          snd.fire(); FX.say("HAAAAAAH!", k.x + .5, k.y - .25, "#ff7a33", 1.2); FX.burp(p[0], p[1], k.f, Math.max(.4, n)); shake = .1; if (m.do === "idle") acting(m, "whoa");
+          snd.fire(); FX.say("HAAAAAAH!", k.x + .5, k.y - .25, "#ff7a33", 1.2); FX.burp(p[0], p[1], k.f, Math.max(.4, n)); shake = .1; if (m.do === "idle") { acting(m, "whoa"); snd.gasp(); };
           await wait(.3); if (!alive()) return; closeUp(null, false);
           if (was("i").length) { snd.cool(); FX.steam(was("i")); FX.say("drip", was("i")[0][0] + .5, was("i")[0][1] + .3, "#dff2ff", .8); }
           if (was("b").length) { snd.pop(); was("b").forEach((q) => FX.bits(q[0] + .5, q[1] + .5, "#ff8cc4")); }
@@ -303,11 +303,11 @@
           if (e.hot) { snd.cool(); FX.steam([e.to]); snd.splash(); FX.splash(e.to[0] + .5, e.to[1]); if (e.c === "b") FX.bits(e.to[0] + .5, e.to[1], "#ff8cc4"); else FX.say("blorp", e.to[0] + .5, e.to[1] - .3, "#dff2ff"); }
           if (e.c === "m") snd.clang(); else if (e.c === "o") snd.thud(); shake = e.c === "b" ? 0 : .18; grid(e.g); await wait(e.hot ? .4 : .12); break;
         }
-        case "squash": { const a = e.who === "m" ? m : k; snd.squash(); acting(a, "flat"); shake = .25; FX.say("SQUISH", a.x + .5, a.y - .3, "#fff", 1.2); await wait(.8); break; }
+        case "squash": { const a = e.who === "m" ? m : k; snd.squash(e.who); acting(a, "flat"); shake = .25; FX.say("SQUISH", a.x + .5, a.y - .3, "#fff", 1.2); await wait(.8); break; }
         case "grid": grid(e.g); break;
         case "lava": grid(e.g); await wait(.14); break;
         case "singe": {
-          const a = e.who === "m" ? m : k; snd.singe(); a.crispy = true; acting(a, "crispy", 1); a.air = true; FX.say("HOT HOT HOT!", a.x + .5, a.y - .4, "#ff8a4a", 1.1); const y = a.y; FX.smoke(a, 2.5);
+          const a = e.who === "m" ? m : k; snd.singe(e.who); a.crispy = true; acting(a, "crispy", 1); a.air = true; FX.say("HOT HOT HOT!", a.x + .5, a.y - .4, "#ff8a4a", 1.1); const y = a.y; FX.smoke(a, 2.5);
           await tween(.75, (u) => { a.y = y - Math.abs(Math.sin(u * Math.PI * 2)) * (1.1 - u * .6) - .55 * u; }); break;
         }
         case "gold": V.au = null; snd.gold(); FX.say("gold!", m.x + .5, m.y - .2, "#ffe06a"); await wait(.25); break;
@@ -428,7 +428,7 @@
     if (dist([S.k[0] + .5, S.k[1] + .5]) < .6) { snd.baa(); FX.say("meh", S.k[0] + .5, S.k[1] - .1, "#fff", .8); return; }
     if (!to) { snd.no(); msg(R.solid(R.at(S, cx, cy)) ? "That’s solid. Pick a supply first." : "You can’t walk there from here."); }
   }
-  async function call() { if (busy || S.lost) return; if (!(await doAct({ t: "call" })) && !busy) { snd.no(); msg("The goat is as close as it can get."); } }
+  async function call() { if (busy || S.lost) return; snd.bell(); if (!(await doAct({ t: "call" })) && !busy) { snd.no(); msg("The goat is as close as it can get."); } }
   function turn() { if (!S.lost) doAct({ t: "turn" }); }
   function rip() { if (busy || S.lost) return; if (!S.belly.length) { snd.no(); return msg("The goat is empty. Feed it something first."); } doAct({ t: "go" }); }
   function swap() { if (R.ordered(S.belly)) doAct({ t: "swap" }); }
@@ -506,13 +506,13 @@
     const STEPS = [
       [.1, () => { walk(m, 3.4, 2); walk(k, GOAT, 2.7); }],
       [.5, () => snd.clop()], [.9, () => snd.step()], [1.3, () => snd.clop()], [1.7, () => snd.step()], [2.1, () => snd.clop()], [2.5, () => snd.clop()],
-      [3.3, () => bite(2)], [3.9, () => acting(m, "whoa")], [4.2, () => { k.plump = 1; bite(1); }], [5.1, () => { k.plump = 2; bite(0); }],
+      [3.3, () => bite(2)], [3.9, () => { acting(m, "whoa"); snd.gasp(); }], [4.2, () => { k.plump = 1; bite(1); }], [5.1, () => { k.plump = 2; bite(0); }],
       [6.1, () => { acting(k, "swell", 1.2); snd.rumble(); FX.say("uh oh", k.x + .5, 3.7, "#ffb13d"); }],
       [6.8, () => { k.f = -1; snd.rumble(); }], [7.1, () => acting(m, "duck")],
       [7.3, () => { acting(k, "burp", 1.5); }],
       [7.85, () => { const p = A.spot(k, "mouth", false); snd.burp(); snd.big(); FX.say("BUUUUUURP!", 5, 2.9, "#ffb13d", 1.5); FX.burp(p[0], p[1], -1, 4.3); k.plump = 0; jolt = .3; m.crispy = true; input.rumble(undefined, 400, 1); }],
       [8.4, () => { snd.boom(); [[1, 4], [2, 4], [1, 3], [2, 3], [1, 2]].forEach(([x, y], i) => rocks.push({ x, y, at: age() + i * .16 })); }],
-      [9.6, () => { acting(m, "crispy", .1); FX.smoke(m, 3); }], [10.1, () => { k.do = "idle"; snd.baa(); FX.say("meh", k.x + .5, 3.7, "#fff"); }],
+      [9.6, () => { acting(m, "crispy", .1); snd.cough(); FX.smoke(m, 3); }], [10.1, () => { k.do = "idle"; snd.baa(); FX.say("meh", k.x + .5, 3.7, "#fff"); }],
       [11, () => done()],
     ];
     const age = () => now() - t0;

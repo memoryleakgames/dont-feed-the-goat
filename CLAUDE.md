@@ -13,3 +13,4 @@
 - Three mines of 10 levels. `L.mine` comes from the level's position; `LOOK` in `js/mine.js` holds each mine's colors. Things that move by themselves (falling boulders, sliding crates) are drawn from `V.fly` in `js/game.js` while they move.
 - `window.GI_ALL = true` before the scripts unlocks every level. It is for test copies only and must not be in `index.html` here.
 - The opening is a wordless cartoon (`tale` in `js/game.js`): the goat eats the dynamite, burps, and the way in caves in. Kids are the audience, so keep jokes short and about the goat, and keep story text to a minimum.
+- Characters, food and rocks use real recordings (all CC0, from BigSoundBank). `tools/sounds.py` cuts them into `js/clips.js`; do not edit that file by hand. `js/sound.js` plays them with random versions and pitch, and falls back to coded sounds while they load.
