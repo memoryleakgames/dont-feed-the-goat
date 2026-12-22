@@ -55,13 +55,13 @@
       y++;
     }
   }
-  function steps(S, p, climb) {
+  function steps(S, p, climb, flat) { // flat: pretend bubbles don't bounce
     var out = [], x = p[0], y = p[1], man = climb === MAN_CLIMB;
     if (man && at(S, x, y) === "h") {
       if (open(at(S, x, y + 1))) { var dn = land(S, x, y + 1, true); if (dn) out.push(dn); }
       if (at(S, x, y - 1) === "h") out.push([x, y - 1]);
     }
-    if (at(S, x, y) === "b") climb = LEDGE; // boing
+    if (at(S, x, y) === "b" && !flat) climb = LEDGE; // boing
     [-1, 1].forEach(function (d) {
       var nx = x + d, c = at(S, nx, y);
       if (open(c)) { var q = land(S, nx, y, man); if (q) out.push(q); return; }
@@ -74,16 +74,21 @@
     });
     return out;
   }
-  function reach(S, p, climb) { // every cell that can be walked to, with the way there
+  function reach(S, p, climb, flat) { // every cell that can be walked to, with the way there
     var prev = new Map([[idx(p[0], p[1]), null]]), q = [p];
     while (q.length) {
       var c = q.shift();
-      steps(S, c, climb).forEach(function (n) {
+      steps(S, c, climb, flat).forEach(function (n) {
         var i = idx(n[0], n[1]);
         if (!prev.has(i)) { prev.set(i, c); q.push(n); }
       });
     }
     return prev;
+  }
+  function bounces(S) { // the ledges you can only get to by bouncing, and the bubble that takes you there
+    var r = reach(S, S.m, MAN_CLIMB), plain = reach(S, S.m, MAN_CLIMB, true), o = [];
+    r.forEach(function (from, i) { if (from && at(S, from[0], from[1]) === "b" && !plain.has(i)) o.push({ p: [i % W, (i / W) | 0], from: from }); });
+    return o;
   }
   function way(prev, to) { var o = [], c = to; while (c) { o.unshift(c); c = prev.get(idx(c[0], c[1])); } return o; }
 
@@ -434,7 +439,7 @@
 
   var api = {
     W: W, H: H, MAN_CLIMB: MAN_CLIMB, GOAT_CLIMB: GOAT_CLIMB, idx: idx, at: at, open: open, solid: solid, breaks: breaks,
-    parse: parse, act: act, reach: reach, steps: steps, targets: targets, near: near, mixes: mixes, ordered: ordered,
+    parse: parse, act: act, reach: reach, bounces: bounces, steps: steps, targets: targets, near: near, mixes: mixes, ordered: ordered,
   };
   if (typeof module !== "undefined") module.exports = api;
   else { root.GI = root.GI || {}; root.GI.rules = api; }

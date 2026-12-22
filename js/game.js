@@ -132,13 +132,13 @@
   }
   function spots(c, t) { // where the thing in your hand can go
     if (S.belly.length && !sel) { const f = S.f, x = V.k.x + .5 + (V.k.ox || 0) + f * (.95 + Math.sin(t * 5) * .05), y = V.k.y + .5; c.fillStyle = "#ffcf5c"; c.strokeStyle = "#2b1a30"; c.lineWidth = .05; c.beginPath(); c.moveTo(x + f * .2, y); c.lineTo(x - f * .06, y - .17); c.lineTo(x - f * .06, y + .17); c.closePath(); c.stroke(); c.fill(); }
-    if (!sel && !S.full) return;
-    opts().forEach((o, i) => {
-      const on = i === cur, e = o.goat || o.self ? -.04 : .07, both = o.half, x = o.p[0] + (both === 2 ? .52 : e), w = both ? .46 : 1 - 2 * e, col = o.goat ? "#8dffa8" : "#ffe14d", pulse = .5 + .5 * Math.sin(t * 5);
+    const use = opts(), aim0 = use[cur]; // R.bounces: where a bubble can take you
+    (sel ? [] : R.bounces(S).map((o) => ({ ...o, ledge: true }))).concat(use).forEach((o) => {
+      const on = !!aim0 && same(o.p, aim0.p) && !!o.goat === !!aim0.goat, e = o.goat || o.self ? -.04 : .07, both = o.half, x = o.p[0] + (both === 2 ? .52 : e), w = both ? .46 : 1 - 2 * e, col = o.goat ? "#8dffa8" : "#ffe14d", pulse = .5 + .5 * Math.sin(t * 5);
       c.beginPath(); c.roundRect(x, o.p[1] + e, w, 1 - 2 * e, .16);
       c.globalAlpha = on ? .3 : .1 + .1 * pulse; c.fillStyle = col; c.fill(); c.globalAlpha = 1;
       c.setLineDash(on ? [] : [.16, .1]); c.lineDashOffset = -t * .3; c.lineWidth = on ? .16 : .11; c.strokeStyle = "#2b1a30"; c.stroke(); c.lineWidth = on ? .1 : .06; c.strokeStyle = col; c.stroke();
-      if (o.ledge) { c.setLineDash([.08, .12]); c.lineWidth = .06; c.beginPath(); c.moveTo(V.m.x + .5, V.m.y); c.quadraticCurveTo(V.m.x + .5, o.p[1] - .1, o.p[0] + .5, o.p[1] + .5); c.stroke(); }
+      if (o.ledge) { c.setLineDash([.08, .12]); c.lineWidth = .06; c.beginPath(); const [fx, fy] = o.from ? [o.from[0], o.from[1] - (same(o.from, S.m) ? .44 : 0)] : [V.m.x, V.m.y]; c.moveTo(fx + .5, fy); c.quadraticCurveTo(fx + .5, o.p[1] - .1, o.p[0] + .5, o.p[1] + .5); c.stroke(); }
       c.setLineDash([]);
     });
   }
@@ -343,6 +343,7 @@
     else if (S.belly.length) msg(S.belly.length === 2 ? "The goat is full. Oh no." : "Something is rumbling in there. Press “Let it rip!” when you’re ready.");
     else if (S.wait) msg(`The gold is in the goat. It’ll be out in ${S.wait === 1 ? "one more turn" : S.wait + " turns"}. Walking counts.`);
     else if (S.full) msg(opts().length ? "You’re full of beans. Tap the glowing ledge to float up to it." : "You’re full of beans. Walk next to a ledge that’s too high to climb.");
+    else if (R.bounces(S).length) msg(R.at(S, S.m[0], S.m[1]) === "b" ? "Boing! Tap the glowing ledge to bounce up to it." : "Tap the glowing ledge to bounce off the bubble.");
     else if (has("plop")) msg("There it is. You may want to wipe that off.");
     else msg(LV[lv].hint);
   }
@@ -589,7 +590,7 @@
       const first = p(a), again = input.down(a) && t > (hold[a] || Infinity);
       if (first || again) { hold[a] = t + (first ? .3 : .02); if (sel || (S.full && (dy || cur >= 0) && opts().length)) { if (first) aim(dx, dy); } else if (dx) walk(dx); else climb(dy); } else if (!input.down(a)) hold[a] = Infinity;
     }
-    if (p("confirm") && !onBtn) { const o = opts(); if (o.length && !busy) choose(o[cur] || o[0]); else if (!busy && !S.lost) { snd.no(); if (!sel) msg("Pick a supply first."); } }
+    if (p("confirm") && !onBtn) { const o = opts(); const b = sel ? [] : R.bounces(S); if (o.length && !busy) choose(o[cur] || o[0]); else if (b.length && !busy) doAct({ t: "walk", p: b[0].p }); else if (!busy && !S.lost) { snd.no(); if (!sel) msg("Pick a supply first."); } }
     if (p("undo")) { if (sel) pick(sel); else undo(); }
     if (p("next")) cycle(1); if (p("prev")) cycle(-1);
     if (p("rip")) rip(); if (p("second")) call(); if (p("turn")) turn(); if (p("swap")) swap(); if (p("redo")) restart();
