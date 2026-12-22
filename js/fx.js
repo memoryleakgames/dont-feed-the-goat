@@ -11,6 +11,7 @@
     c.closePath(); c.fill();
   }
   const FX = {
+    top: 0, // the first row on screen, so shouted words stay in view
     clear() { list = []; },
     draw(c, now) { list = list.filter((f) => now - f.t0 < f.dur); for (const f of list) if (now >= f.t0) { c.save(); f.draw(c, (now - f.t0) / f.dur, now); c.restore(); } },
     get busy() { return list.length > 0; },
@@ -19,7 +20,7 @@
         c.globalAlpha = u > .75 ? (1 - u) * 4 : 1;
         const pop = u < .12 ? u / .12 * 1.15 : 1 + .15 * Math.max(0, 1 - (u - .12) * 12), s = 60 * big;
         c.font = `400 ${s}px "Lilita One",Impact,sans-serif`; c.textAlign = "center"; c.lineJoin = "round";
-        const w = c.measureText(text).width / 100 / 2 + .12, cx = Math.max(.55 + w, Math.min(9.45 - w, x)), cy = Math.max(1.1, y - u * .35);
+        const w = c.measureText(text).width / 100 / 2 + .12, cx = Math.max(.55 + w, Math.min(9.45 - w, x)), cy = Math.max(FX.top + .6, y - u * .35);
         c.translate(cx, cy); c.scale(.01 * pop, .01 * pop); c.rotate(-.04);
         c.lineWidth = s * .24; c.strokeStyle = INK; c.strokeText(text, 0, 0); c.fillStyle = color; c.fillText(text, 0, 0);
       });

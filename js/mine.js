@@ -68,24 +68,27 @@
   }
 
   // ---------- the wall ----------
-  function walls(seed) {
+  function walls(seed, view) { // view: the part on screen, which on a sideways phone runs past the board
+    const x0 = Math.min(0, view[0]) - .2, x1 = Math.max(10, view[0] + view[2]) + .2, y1 = Math.max(8, view[1] + view[3] + 1);
+    ctx.fillStyle = lit(BANDS[0], .12); ctx.fillRect(x0, Math.min(0, view[1]), x1 - x0, 2);
     BANDS.forEach((c, i) => {
       const e = (x, o = 0) => BAND_Y[i] + o + Math.sin(x * .75 + i * 1.9 + seed) * .17 + Math.sin(x * 1.9 + i + seed * 2) * .05;
       const P = [];
-      for (let x = -.2; x <= 10.2; x += .1) P.push([x, e(x)]);
-      poly([...P, [10.3, 8], [-.3, 8]], c);
+      for (let i = Math.floor(x0 * 10); i <= x1 * 10 + 1; i++) P.push([i / 10, e(i / 10)]);
+      poly([...P, [x1 + .1, y1], [x0 - .1, y1]], c);
       line(P.map((p) => [p[0], p[1] + .09]), lit(c, .22), .05);
       for (let k = 0; k < 2; k++) {
         let x = -.2 + hs(i, k, seed);
-        while (x < 10) {
+        for (let u = x; u > x0; u -= 2.1 + hs(k, i, u)) line([0, 1, 2, 3].map((n) => [u - 1.2 + n * .3, e(u - 1.2 + n * .3, .34 + k * .3)]), lit(c, k ? -.16 : .13), .035);
+        while (x < x1) {
           const l = .5 + hs(x, i, k) * 1.3, Q = [];
           for (let u = x; u < x + l; u += .1) Q.push([u, e(u, .34 + k * .3)]);
           line(Q, lit(c, k ? -.16 : .13), .035);
           x += l + .4 + hs(x, i, 5) * 1.2;
         }
       }
-      for (let k = 0; k < 11; k++) {
-        const x = hs(k, i, 2 + seed) * 10, y = e(x, .22 + hs(k, i, 3) * .65), r = .035 + hs(k, i, 4) * .06;
+      for (let k = 0, n = x0 < -1 ? 33 : 11; k < n; k++) {
+        const x = hs(k % 11, i, 2 + seed + (k / 11 | 0)) * 10 + [0, -10, 10][k / 11 | 0], y = e(x, .22 + hs(k, i, 3) * .65), r = .035 + hs(k, i, 4) * .06;
         el(x, y, r * 1.5, r, lit(c, hs(k, i, 8) > .5 ? .28 : -.25), .2);
       }
     });
@@ -167,11 +170,11 @@
   }
 
   let caveLoop = [], dirtLoop = [], stoneLoop = [];
-  function scene(c, L, k) { // k: pixels per block, for the buried jokes
+  function scene(c, L, k, view = [0, 0, 10, 7]) { // k: pixels per block, for the buried jokes
     ctx = c;
     const wall = (x, y) => ((L.map[y] || "")[x] || "#") === "#", open = (x, y) => !wall(x, y), seed = GI.LEVELS.indexOf(L);
     caveLoop = trace(open, .06, 2);
-    walls(seed);
+    walls(seed, view);
     (L.eggs || []).forEach((e) => buried(e, k, EGG[e[0]]));
     ctx.save(); loops(ctx, caveLoop); ctx.clip();
     ctx.fillStyle = RIM; ctx.fillRect(0, 0, 10, 7);
@@ -194,7 +197,7 @@
       flush();
     }
     loops(ctx, caveLoop); ctx.strokeStyle = "#00000022"; ctx.lineWidth = .03; ctx.stroke();
-    const v = ctx.createRadialGradient(5, 3.6, 2.5, 5, 3.6, 6.6); v.addColorStop(0, "#0b041800"); v.addColorStop(1, "#0b041877"); ctx.fillStyle = v; ctx.fillRect(0, 0, 10, 7);
+    const v = ctx.createRadialGradient(5, 3.6, 2.5, 5, 3.6, 6.6); v.addColorStop(0, "#0b041800"); v.addColorStop(1, "#0b041877"); ctx.fillStyle = v; ctx.fillRect(Math.min(0, view[0]), Math.min(0, view[1]), Math.max(10, view[2]) + 10, 20);
   }
 
   // ---------- things that can break ----------

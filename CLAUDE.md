@@ -5,7 +5,7 @@
 - `js/levels.js`: maps are 10 by 7. `#` solid, `.` open, `d` dirt, `r` rock, `l` lava, `D`/`R` the same with gold inside, `*` loose gold, `M` you, `G` goat, `X` flag.
 - Jokes in the rock (`eggs` in a level) must read as background, like buried fossils: tinted to the rock, no glow, no motion, never tappable. `buried()` in `js/mine.js` does the tinting.
 - The goat and miner are felt puppets rendered in Blender as separate parts. Scripts are in `tools/art/`; `rparts.py` renders the parts and `pack.py` writes `art/*.webp` and `js/parts.js`. Do not edit `js/parts.js` by hand.
-- Phones use the `lo` sheets, which have bigger heads. The whole board always fits on screen.
+- Phones use the `lo` sheets, which have bigger heads. The whole cave always fits on screen. On a sideways phone (`sd`) the rock runs to the edges of the screen, the view closes in on the cave, and the buttons float over the rock.
 - `js/input.js` and `js/save.js` are copies of the studio helpers. Change the originals first.
 - Icons are SVG in `js/icons.js` and are also drawn on the canvas, so they must be valid XML.
 - Save key: `ml.gi.save`. A save stores the moves of the current level and replays them, so changing a level's map can cut a half-played level short. That is handled.

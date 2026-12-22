@@ -19,7 +19,8 @@
   // ---------- state ----------
   let lv = 0, S, hist = [], sel = null, cur = -1, busy = false, run = 0, fast = false, ready = false;
   let V; // what's on screen while events play: { g, m, k, au, wait }
-  let mode = "pc", small = false, trim = 0, T = 60, D = 1, shake = 0, dirty = true, msgTimer = 0;
+  let mode = "pc", small = false, T = 60, D = 1, shake = 0, dirty = true, msgTimer = 0, nameTimer = 0;
+  let W0 = [0, 0, 10, 7]; // the part of the board on screen, in blocks: left, top, width, height
   const still = () => set.reducedMotion();
   const same = (a, b) => a[0] === b[0] && a[1] === b[1];
   const wait = (s) => new Promise((r) => setTimeout(r, fast ? 0 : s * 1000));
@@ -39,8 +40,10 @@
   const c0 = $("c0"), c1 = $("c1"), c2 = $("c2");
   function layout() {
     const safe = document.documentElement.classList.contains("ml-tv") ? Math.min(innerWidth, innerHeight) * .05 : 0;
-    const vw = innerWidth - safe * 2, vh = innerHeight - safe * 2, ts = { normal: 1, large: 1.25, tv: 1.6 }[set.get().text] || 1;
-    mode = vw < vh * .95 ? "up" : vh < 560 ? "sd" : "pc"; small = mode !== "pc"; trim = small || vw < 1100 ? .5 : 0;
+    const pad = getComputedStyle($("notch")), inset = ["Left", "Top", "Right", "Bottom"].map((k) => parseFloat(pad["padding" + k]) || 0); // notch and home bar
+    const vw = innerWidth - safe * 2 - inset[0] - inset[2], vh = innerHeight - safe * 2 - inset[1] - inset[3], ts = { normal: 1, large: 1.25, tv: 1.6 }[set.get().text] || 1;
+    mode = vw < vh * .95 ? "up" : vh < 560 ? "sd" : "pc"; small = mode !== "pc";
+    const trim = small || vw < 1100 ? .5 : 0;
     const cw = R.W - 2 * trim, rh = R.H - 2 * trim;
     let v;
     if (mode === "up") {
@@ -48,30 +51,40 @@
       T = Math.min(vw / cw, (vh - rest) / rh);
       v = { h: 27 * k, f: 15 * k * q, fs: 13 * k * q, fg: 22 * k, gap: 11 * k * s, g2: 8 * k, ih: 88 * k * s, ic: 56 * k * s, bh: 50 * k * s, bi: 22 * k, rd: 14 * k, c: 0 };
     } else if (mode === "sd") {
-      const c = Math.max(118, Math.min(170, vw * .185)), tiny = vh < 330, q = Math.min(ts, 1.15);
-      T = Math.min((vw - 2 * c - 32) / cw, (vh - 8) / rh);
-      v = { h: tiny ? 18 : 22, f: (tiny ? 12.5 : 14) * q, fs: tiny ? 11 : 12, fg: tiny ? 16 : 19, gap: 8, g2: tiny ? 5 : 8, ih: tiny ? 58 : 72, ic: tiny ? 44 : 54, bh: tiny ? 44 : 48, bi: tiny ? 18 : 21, rd: 11, c };
+      const bh = Math.max(44, Math.min(66, (vh - 34) / 5)), q = Math.min(ts, 1.15);
+      v = { h: 17 * q, f: 14 * q, fs: 12 * q, fg: 13 * q, gap: 8, g2: vh < 330 ? 4 : 7, ih: bh, ic: bh * .8, bh, bi: bh * .42, rd: 12, c: Math.max(58, bh * 1.12), cr: Math.max(72, bh * 1.25) };
+      // The rock runs to the edges of the screen. Only the cave has to stay clear of the buttons.
+      const box = cave(), l = inset[0] + safe + v.c + 14, r = inset[2] + safe + v.cr + 14, w = innerWidth - l - r;
+      T = Math.min(w / (box[2] - box[0] + .3), vh / (box[3] - box[1] + .75), 120);
+      const w0 = innerWidth / T, h0 = innerHeight / T;
+      W0 = [(box[0] + box[2]) / 2 - (l + w / 2) / T, (box[1] + box[3]) / 2 - (inset[1] + safe + vh / 2) / T, w0, h0];
     } else {
       const c = Math.max(310, Math.min(560, vw * .2)) * (ts > 1 ? 1.25 : 1), k = Math.min(c / 360, vh / 790);
       T = Math.min((vw - c - 90 * Math.min(1, k)) / cw, (vh - 40) / rh);
       v = { h: 40 * k, f: 18 * k * (ts > 1 ? 1.1 : 1), fs: 15.5 * k, fg: 32 * k, gap: 20 * k, g2: 12 * k, ih: 134 * k, ic: 92 * k, bh: 58 * k, bi: 28 * k, rd: 18 * k, c };
     }
+    if (mode !== "sd") W0 = [trim, trim, cw, rh];
     v.t = T;
     for (const k in v) document.body.style.setProperty("--" + k, v[k] + "px");
     const title = document.body.classList.contains("at-title");
     document.body.className = mode + (title ? " at-title" : "");
-    const L = $("pl"), Q = $("pr"), P = mode === "up" ? [["hd"], ["tip", "its", "act", "sys"]] : mode === "sd" ? [["its", "sys"], ["hd", "act"]] : [[], ["hd", "tip", "its", "act", "sys"]];
+    const L = $("pl"), Q = $("pr"), P = mode === "up" ? [["hd"], ["tip", "its", "act", "sys"]] : mode === "sd" ? [["me", "its"], ["act", "un"]] : [[], ["hd", "tip", "its", "act", "sys"]];
     P[0].forEach((id) => L.append($(id))); P[1].forEach((id) => Q.append($(id)));
-    if (mode === "sd") $("b").append($("tip"));
-    $("b").style.width = cw * T + "px"; $("b").style.height = rh * T + "px";
-    D = Math.min(devicePixelRatio || 1, 3, 2400 / (cw * T));
-    for (const c of [c0, c1, c2]) { c.width = Math.round(cw * T * D); c.height = Math.round(rh * T * D); }
+    if (mode === "sd") $("b").append($("tip"), $("hd")); else $("sys").append($("un"), $("re"), $("me"));
+    $("b").style.width = W0[2] * T + "px"; $("b").style.height = W0[3] * T + "px"; FX.top = W0[1];
+    D = Math.min(devicePixelRatio || 1, 3, 2600 / (W0[2] * T));
+    for (const c of [c0, c1, c2]) { c.width = Math.round(W0[2] * T * D); c.height = Math.round(W0[3] * T * D); }
     A.load(small ? "lo" : "hi"); dirty = true;
     if (S) { scene(); ui(); }
     if (title) titleScene();
   }
-  function unit(c) { const x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(T * D, 0, 0, T * D, -trim * T * D, -trim * T * D); return x; }
-  function scene() { GI.mine.scene(unit(c0), LV[lv], T * D); dirty = true; }
+  function cave() { // the open part of this level: left, top, right, bottom
+    const o = [9, 6, 1, 1];
+    (S ? LV[lv].map : ["", ".........."]).forEach((r, y) => [...r].forEach((c, x) => { if (c !== "#") { o[0] = Math.min(o[0], x); o[1] = Math.min(o[1], y); o[2] = Math.max(o[2], x + 1); o[3] = Math.max(o[3], y + (c === "l" ? .75 : 1)); } }));
+    return o;
+  }
+  function unit(c) { const x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(T * D, 0, 0, T * D, -W0[0] * T * D, -W0[1] * T * D); return x; }
+  function scene() { GI.mine.scene(unit(c0), LV[lv], T * D, W0); dirty = true; }
 
   // ---------- drawing ----------
   function board(t) {
@@ -91,7 +104,7 @@
     FX.draw(c, t);
   }
   function bubbles(c, t) { // what's in the goat
-    const b = S.belly, x = V.k.x + .5 + (V.k.ox || 0) - .05 * V.k.f, y = Math.max(trim + .42, V.k.y - .62), r = small ? .33 : .28;
+    const b = S.belly, x = V.k.x + .5 + (V.k.ox || 0) - .05 * V.k.f, y = Math.max(W0[1] + .42, V.k.y - .62), r = small ? .33 : .28;
     const ring = (px, py, q) => { c.fillStyle = "#241423"; c.strokeStyle = "#ffcf5c"; c.lineWidth = .05; c.beginPath(); c.arc(px, py, q, 0, 7); c.fill(); c.stroke(); };
     const txt = (s, px, py, size, col) => { c.save(); c.translate(px, py); c.scale(.01, .01); c.font = `800 ${size}px Nunito,sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(s, 0, 3); c.restore(); };
     b.forEach((it, i) => {
@@ -118,7 +131,7 @@
   function closeUp(a, on = true) { // phones push in on the goat for the big moments
     const cam = $("cam");
     if (!on || !small || still() || fast) { if (zoomed) { cam.style.transform = ""; zoomed = false; } return; }
-    const x = (a.x + .5 - trim) / (R.W - 2 * trim), y = (a.y + .3 - trim) / (R.H - 2 * trim), z = 1.6, lim = (v) => Math.max(1 - z, Math.min(0, .5 - v * z)) * 100;
+    const x = (a.x + .5 - W0[0]) / W0[2], y = (a.y + .3 - W0[1]) / W0[3], z = 1.6, lim = (v) => Math.max(1 - z, Math.min(0, .5 - v * z)) * 100;
     cam.style.transformOrigin = "0 0"; cam.style.transform = `translate(${lim(x)}%,${lim(y)}%) scale(${z})`; zoomed = true;
   }
 
@@ -277,6 +290,7 @@
     data.lv = i; data.moves = [];
     for (const a of moves || []) { const r = R.act(S, a); if (!r || r.S.won) break; hist.push(S); S = r.S; data.moves.push(a); }
     save(); snap(); layout(); advise(); ready = true;
+    $("hd").classList.remove("old"); clearTimeout(nameTimer); nameTimer = setTimeout(() => $("hd").classList.add("old"), 4200);
   }
   function restart() { if (hist.length) snd.undo(); load(lv); }
   function finished() { data.done[lv] = true; if (S.got) data.gold[lv] = true; data.open = Math.max(data.open, Math.min(LV.length - 1, lv + 1)); }
@@ -364,7 +378,7 @@
   let card = 0;
   function cards() { document.querySelectorAll("[data-card]").forEach((c, i) => (c.hidden = i !== card)); $("snext").textContent = card === 2 ? "Start digging" : "Next"; }
   function storyDone() { data.story = true; save(); start(data.lv, data.moves); }
-  function pause() { if (openSheet()) return shut(), menus(); if (!$("title").hidden) return; if (sel) return pick(sel); show("menu"); $("mskip").disabled = lv >= LV.length - 1; }
+  function pause() { if (openSheet()) return shut(), menus(); if (!$("title").hidden) return; if (sel) return pick(sel); show("menu"); $("mlv").textContent = `Level ${lv + 1}: ${LV[lv].name}`; $("mre").disabled = !hist.length; $("mskip").disabled = lv >= LV.length - 1; }
 
   // ---------- title picture ----------
   const TITLE = { map: ["##########", "#........#", "#........#", "#........#", "#........#", "##########", "##########"], beam: [1.2, 8.4, 0, 4], eggs: [] };
@@ -387,7 +401,7 @@
   // ---------- the panel ----------
   const lab = (k, n) => GI.icon(k) + "<span>" + n + "</span>";
   function ui() {
-    $("nm").textContent = LV[lv].name; $("lv").innerHTML = (mode === "sd" ? `Level ${lv + 1}` : `Mine 1, level ${lv + 1}`) + (S.got || data.gold[lv] ? GI.icon("gold") : "");
+    $("nm").textContent = LV[lv].name; $("lv").innerHTML = (mode === "sd" ? `${lv + 1}` : `Mine 1, level ${lv + 1}`) + (S.got || data.gold[lv] ? GI.icon("gold") : "");
     const items = ORDER.filter((k) => k in LV[lv].items), box = $("its"), key = items.join();
     if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = ""; items.forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.className = "it"; b.dataset.it = k; b.onclick = () => pick(k); box.append(b); }); }
     for (const b of box.children) { const k = b.dataset.it, n = S.inv[k], h = GI.icon(k) + `<span>${NAME[k]}</span>` + (n > 1 ? `<b>${n}</b>` : ""); if (b.dataset.n !== String(n)) { b.innerHTML = h; b.dataset.n = n; } b.disabled = !n; b.setAttribute("aria-pressed", sel === k); b.setAttribute("aria-label", `${NAME[k]}, ${n} left`); }
@@ -435,7 +449,7 @@
   }
   function help() { $("ctl").innerHTML = ""; $("ctl").append(input.controlsTable({ actions: ["left", "right", "next", "confirm", "second", "turn", "rip", "swap", "undo", "redo", "pause", "help", "mute"] })); show("help"); }
 
-  c2.addEventListener("pointerdown", (e) => { if (e.button) return; snd.wake(); if (document.activeElement) document.activeElement.blur(); const r = c2.getBoundingClientRect(); tap((e.clientX - r.left) / r.width * (R.W - 2 * trim) + trim, (e.clientY - r.top) / r.height * (R.H - 2 * trim) + trim); });
+  c2.addEventListener("pointerdown", (e) => { if (e.button) return; snd.wake(); if (document.activeElement) document.activeElement.blur(); const r = c2.getBoundingClientRect(); tap((e.clientX - r.left) / r.width * W0[2] + W0[0], (e.clientY - r.top) / r.height * W0[3] + W0[1]); });
   addEventListener("keydown", () => snd.wake()); addEventListener("pointerdown", () => snd.wake());
   $("go").innerHTML = lab("rip", "Let it rip!"); $("ca").innerHTML = lab("call", "Call goat"); $("tu").innerHTML = lab("turn", "Turn goat"); $("un").innerHTML = lab("undo", "Undo"); $("re").innerHTML = lab("redo", "Restart"); $("me").innerHTML = lab("menu", "Menu");
   [["un", "Undo"], ["re", "Restart"], ["me", "Menu"]].forEach(([i, n]) => $(i).setAttribute("aria-label", n));
@@ -446,7 +460,7 @@
   function restart0() { load(lv); menus(); }
   on("tplay", resume); on("tlev", () => { levelTiles(); show("levels"); }); on("thelp", help); on("tset", () => show("settings"));
   on("snext", () => { if (card === 2) storyDone(); else { card++; cards(); snd.put(); } }); on("sskip", storyDone);
-  on("mskip", () => { data.open = Math.max(data.open, lv + 1); start(lv + 1); msg("Skipped. The goat won’t tell anyone."); }); on("mlev", () => { levelTiles(); show("levels"); }); on("mhelp", help); on("mset", () => show("settings")); on("mquit", toTitle);
+  on("mskip", () => { data.open = Math.max(data.open, lv + 1); start(lv + 1); msg("Skipped. The goat won’t tell anyone."); }); on("mlev", () => { levelTiles(); show("levels"); }); on("mhelp", help); on("mset", () => show("settings")); on("mquit", toTitle); on("mre", () => { shut(); restart(); menus(); });
   on("elev", () => { levelTiles(); show("levels"); }); on("etitle", toTitle);
   let sure = 0; on("wipe", () => { if (!sure) { sure = setTimeout(() => { sure = 0; $("wipe").textContent = "Start over from level 1"; }, 4000); $("wipe").textContent = "Erase everything? Tap again"; return; } clearTimeout(sure); sure = 0; $("wipe").textContent = "Start over from level 1"; data = fresh(); save(); toTitle(); });
   on("full", () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); }); if (!document.documentElement.requestFullscreen) $("full").hidden = true;
@@ -466,7 +480,7 @@
     else if (S && V) { board(now()); if (V.fuse && V.fuse.im) { const { im, p, u } = V.fuse, c = c2.getContext("2d"), z = .8 + Math.sin(u * 40) * .06; c.drawImage(im, p[0] + .5 - z / 2, p[1] + .5 - z / 2, z, z * 1.04); } }
   }
 
-  GI.game = { act: doAct, load, undo, tap, start, get S() { return S; }, get busy() { return busy; }, get aimed() { return opts()[cur]; }, set fast(v) { fast = v; }, get data() { return data; }, get view() { return { T, trim, mode, V }; } };
+  GI.game = { act: doAct, load, undo, tap, start, get S() { return S; }, get busy() { return busy; }, get aimed() { return opts()[cur]; }, set fast(v) { fast = v; }, get data() { return data; }, get view() { return { T, at: W0, mode, V }; } };
   document.body.classList.add("at-title"); titleUI(); layout(); menus();
   Promise.all([A.load("hi"), GI.mine.load("fossil", "art/fossil.webp"), GI.mine.load("alien", "art/alien.webp"), document.fonts.load("800 10px Nunito"), document.fonts.load('400 10px "Lilita One"')]).then(() => { titleScene(); if (S) scene(); document.documentElement.dataset.ready = "1"; });
   Object.keys(NAME).forEach(GI.iconImg);
