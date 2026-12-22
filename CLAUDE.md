@@ -14,3 +14,4 @@
 - `window.GI_ALL = true` before the scripts unlocks every level. It is for test copies only and must not be in `index.html` here.
 - The opening is a wordless cartoon (`tale` in `js/game.js`): the goat eats the dynamite, burps, and the way in caves in. Kids are the audience, so keep jokes short and about the goat, and keep story text to a minimum.
 - Characters, food and rocks use real recordings (all CC0, from BigSoundBank). `tools/sounds.py` cuts them into `js/clips.js`; do not edit that file by hand. `js/sound.js` plays them with random versions and pitch, and falls back to coded sounds while they load.
+- A supply stays in your hand while you walk, call or turn the goat, or swap snacks; using it, undoing or tapping it again puts it away. Arrow keys step through the glowing spots first and walk when there is none that way.

@@ -322,12 +322,15 @@
   }
 
   // ---------- one move ----------
+  function ledges() { // where a stomach full of beans can lift you
+    if (!S.full) return [];
+    const r = R.reach(S, S.m, R.MAN_CLIMB);
+    return R.targets(S, "beans").filter((p) => !r.has(R.idx(p[0], p[1]))).map((p) => ({ p, ledge: true }));
+  }
   function opts() { // everything the held item can be used on, in the order the arrows step through
     const goat = R.near(S) && S.belly.length < 2 ? { p: S.k, goat: true } : null, o = [];
     if (!sel) {
-      if (!S.full) return o;
-      const r = R.reach(S, S.m, R.MAN_CLIMB);
-      return R.targets(S, "beans").filter((p) => !r.has(R.idx(p[0], p[1]))).map((p) => ({ p, ledge: true }));
+      return ledges();
     }
     if (sel === "beans") { if (!S.full) o.push({ p: S.m, self: true }); } else R.targets(S, sel).forEach((p) => o.push({ p }));
     if (goat && !o.some((q) => q.self)) { const i = o.findIndex((q) => same(q.p, S.k)); if (i >= 0) o.splice(i, 1); } // tapping a hungry goat always feeds it
@@ -347,19 +350,20 @@
     else if (has("plop")) msg("There it is. You may want to wipe that off.");
     else msg(LV[lv].hint);
   }
+  const KEEP = { walk: 1, call: 1, turn: 1, swap: 1 };
   async function doAct(a) {
     if (busy || !ready || S.won) return false;
     const r = R.act(S, a);
     if (!r) return false;
     const id = ++run;
-    hist.push(S); data.moves.push(a); busy = true; sel = null; cur = -1; S = r.S;
+    hist.push(S); data.moves.push(a); busy = true; cur = -1; S = r.S; if (!KEEP[a.t] || S.won || S.lost) sel = null; // walking doesn't put your tool away
     if (mode === "sd") $("msg").classList.add("old");
     const won = S.won; if (won) finished();
     save(); ui();
     await play(r.ev);
     if (id !== run) return true;
     const mf = V.m.f; busy = false; snap(); V.m.f = mf; closeUp(null, false);
-    if (won) { acting(V.m, "win"); acting(V.k, "win"); winCard(); } else advise(r.ev);
+    if (won) { acting(V.m, "win"); acting(V.k, "win"); winCard(); } else if (sel) grip(); else advise(r.ev);
     ui(); return true;
   }
   function undo() {
@@ -398,11 +402,15 @@
   }
 
   // ---------- controls ----------
+  function grip() { // you're holding something: say what it can do from here
+    const o = opts(); cur = o.length && input.device() !== "touch" && input.device() !== "mouse" ? 0 : -1;
+    msg(o.length ? TIP[sel] : S.belly.length > 1 && R.near(S) ? "The goat is full, and there’s nothing else here to use that on." : "Nothing here to use that on. Walk closer to the goat, or to something useful.");
+  }
   function pick(it) {
     snd.wake();
     if (busy || !S.inv[it] || S.lost || S.won) return;
     sel = sel === it ? null : it; cur = -1; snd[sel ? "pick" : "put"]();
-    if (sel) { const o = opts(); if (o.length && input.device() !== "touch" && input.device() !== "mouse") cur = 0; msg(o.length ? TIP[sel] : S.belly.length > 1 && R.near(S) ? "The goat is full, and there’s nothing else here to use that on." : "Nothing here to use that on. Get closer to the goat, or to something useful."); } else advise();
+    if (sel) grip(); else advise();
     ui();
   }
   function choose(o) {
@@ -415,19 +423,20 @@
     if (S.lost) return msg("Tap Undo to try something else.");
     const mid = (o) => [o.p[0] + (o.half === 1 ? .25 : o.half === 2 ? .75 : .5), o.p[1] + .5], dist = (p) => Math.hypot(p[0] - x, p[1] - y);
     const closest = (l, max) => { let b = null, bd = max; l.forEach((o) => { const d = dist(mid(o)); if (d < bd) { bd = d; b = o; } }); return b; };
-    if (sel || S.full) {
-      const o = closest(opts(), sel ? 1.05 : .8);
+    const cx = Math.floor(x), cy = Math.floor(y), r = R.reach(S, S.m, R.MAN_CLIMB);
+    if (sel || S.full) { // a spot you can use wins; next comes open floor, which you walk to with the tool still in hand
+      const all = opts(), floor = r.has(R.idx(cx, cy)) && !same([cx, cy], S.m);
+      const o = closest(all.filter((q) => same(q.p, [cx, cy])), 2) || closest(all, floor ? .6 : sel ? 1.05 : .8) || (sel && closest(ledges(), .8));
       if (o) return choose(o);
-      if (sel) { sel = null; advise(); ui(); if (dist([S.k[0] + .5, S.k[1] + .5]) < .7) { snd.no(); return msg(S.belly.length > 1 ? "The goat is full." : "Get next to the goat to feed it."); } }
     }
     if (S.belly.length === 2 && Math.abs(x - S.k[0] - .5) < .8 && y > S.k[1] - 1.05 && y < S.k[1] - .15) return swap();
-    const cx = Math.floor(x), cy = Math.floor(y), r = R.reach(S, S.m, R.MAN_CLIMB), cells = [];
+    const cells = [];
     r.forEach((_, i) => cells.push({ p: [i % R.W, (i / R.W) | 0] }));
     let below = cy; while (R.open(R.at(S, cx, below)) && R.open(R.at(S, cx, below + 1))) below++;
     const to = cells.find((o) => same(o.p, [cx, cy])) || (R.open(R.at(S, cx, cy)) && cells.find((o) => same(o.p, [cx, below]))) || closest(cells, .85);
     if (to && !same(to.p, S.m)) return doAct({ t: "walk", p: to.p });
-    if (dist([S.k[0] + .5, S.k[1] + .5]) < .6) { snd.baa(); FX.say("meh", S.k[0] + .5, S.k[1] - .1, "#fff", .8); return; }
-    if (!to) { snd.no(); msg(R.solid(R.at(S, cx, cy)) ? "That’s solid. Pick a supply first." : "You can’t walk there from here."); }
+    if (dist([S.k[0] + .5, S.k[1] + .5]) < .6) { if (sel) { snd.no(); return msg(S.belly.length > 1 ? "The goat is full." : "Get next to the goat to feed it."); } snd.baa(); FX.say("meh", S.k[0] + .5, S.k[1] - .1, "#fff", .8); return; }
+    if (!to) { snd.no(); msg(sel ? "You can’t use that there." : R.solid(R.at(S, cx, cy)) ? "That’s solid. Pick a supply first." : "You can’t walk there from here."); }
   }
   async function call() { if (busy || S.lost) return; snd.bell(); if (!(await doAct({ t: "call" })) && !busy) { snd.no(); msg("The goat is as close as it can get."); } }
   function turn() { if (!S.lost) doAct({ t: "turn" }); }
@@ -443,12 +452,13 @@
     const n = R.steps(S, S.m, R.MAN_CLIMB).find((p) => p[0] === S.m[0] && Math.sign(p[1] - S.m[1]) === d);
     if (n) doAct({ t: "walk", p: n });
   }
-  function aim(dx, dy) { // move the highlight to the next thing in that direction
-    const o = opts(); if (!o.length) return;
-    if (!o[cur]) { cur = 0; return; }
+  function aim(dx, dy) { // move the highlight to the next thing in that direction; false if there is nothing that way
+    const o = opts(); if (!o.length) return false;
+    if (!o[cur]) { cur = 0; return true; }
     const mid = (q) => [q.p[0] + (q.half === 1 ? .25 : q.half === 2 ? .75 : .5), q.p[1]], a = mid(o[cur]); let b = -1, bd = 1e9;
     o.forEach((q, i) => { const p = mid(q), along = (p[0] - a[0]) * dx + (p[1] - a[1]) * dy, off = Math.abs((p[0] - a[0]) * dy) + Math.abs((p[1] - a[1]) * dx); if (i !== cur && along > .1 && along + off * 2 < bd) { bd = along + off * 2; b = i; } });
-    cur = b >= 0 ? b : (cur + (dx + dy > 0 ? 1 : o.length - 1)) % o.length; snd.put();
+    if (b < 0) return false;
+    cur = b; snd.put(); return true;
   }
   function cycle(d) {
     const l = ORDER.filter((k) => S.inv[k]); if (!l.length || busy) return;
@@ -573,7 +583,7 @@
     },
     onPauseKey: pause, onMenuBack: () => { if (openSheet()) close(); },
   });
-  const hold = {};
+  const hold = {}, aimed = {};
   function press(p) { // Enter presses a menu's main button even when nothing has the focus yet
     const box = openSheet() ? $(openSheet()) : $("title").hidden ? $("win") : $("title"), b = box.querySelector("[data-ml-default]");
     if (p("confirm") && b && input.device() === "keyboard" && document.activeElement === document.body) b.click();
@@ -588,7 +598,10 @@
     const onBtn = document.activeElement && document.activeElement.matches("#g button") && input.device() === "keyboard";
     for (const [a, dx, dy] of [["left", -1, 0], ["right", 1, 0], ["up", 0, -1], ["down", 0, 1]]) {
       const first = p(a), again = input.down(a) && t > (hold[a] || Infinity);
-      if (first || again) { hold[a] = t + (first ? .3 : .02); if (sel || (S.full && (dy || cur >= 0) && opts().length)) { if (first) aim(dx, dy); } else if (dx) walk(dx); else climb(dy); } else if (!input.down(a)) hold[a] = Infinity;
+      if (first || again) { hold[a] = t + (first ? .3 : .02); 
+        // Arrows step through the spots you can use. When there isn't one that way, you walk. Holding the key only ever walks.
+        if (first) aimed[a] = (sel || (S.full && (dy || cur >= 0))) && aim(dx, dy);
+        if (!aimed[a]) { if (dx) walk(dx); else climb(dy); } } else if (!input.down(a)) hold[a] = Infinity;
     }
     if (p("confirm") && !onBtn) { const o = opts(); const b = sel ? [] : R.bounces(S); if (o.length && !busy) choose(o[cur] || o[0]); else if (b.length && !busy) doAct({ t: "walk", p: b[0].p }); else if (!busy && !S.lost) { snd.no(); if (!sel) msg("Pick a supply first."); } }
     if (p("undo")) { if (sel) pick(sel); else undo(); }
