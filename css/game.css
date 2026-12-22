@@ -72,3 +72,6 @@ html.ml-nav :focus, :focus-visible { outline: 4px solid #3da5f4; outline-offset:
 @media (max-height: 430px) { .in { width: min(100%, 680px); gap: 7px; padding: 9px 14px; } .in.wide { width: min(100%, 820px); } .full, .sheet { font-size: calc(14px * var(--ml-text-scale, 1)); } #tiles { gap: 7px; } #tiles button { min-height: 4.2em; padding: 2px; } .grid2 { grid-template-columns: repeat(3, 1fr); } .ad { grid-template-columns: .6fr 1.4fr; } .card { min-height: min(138px, 50vh); gap: .4em; } .ad canvas { width: min(100%, 48vh); } .full #tplay, .sheet .bt { min-height: 44px; } .chat { gap: 3px; } .chat p { padding: 0 10px; } .tbox { padding: 10px; } .logo { font-size: min(9.5vw, 24vh); } .tbox > p { margin-top: .2em; } .tbox .col { grid-auto-flow: column; align-items: center; } .full #tplay { font-size: 1.3em; } .x { height: 38px; } }
 @media (prefers-reduced-motion: reduce) { .hot { animation: none; box-shadow: 0 0 0 4px var(--u2); } #cam { transition: none; } }
 html.ml-reduce-motion .hot { animation: none; box-shadow: 0 0 0 4px var(--u2); }
+/* Room for the studio button in the top left corner. */
+@media (max-width: 1100px) and (min-height: 431px) { .tbox { padding-top: calc(66px + var(--ml-safe, 0px)); } }
+@media (max-height: 430px) { .tbox { padding-left: 170px; padding-right: 10px; } .tbox .col { margin-left: -160px; } }
