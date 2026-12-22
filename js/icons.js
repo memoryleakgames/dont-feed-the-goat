@@ -1,5 +1,10 @@
 /* Item and button icons, drawn as SVG. GI.icon(name) -> markup; GI.iconImg(name) -> an Image for the canvas. */
 (function () {
+// iOS 15 Safari has no roundRect. One radius for every corner is all this game needs.
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+};
 "use strict";
 const K='#2b1a30',SP=`stroke="${K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`,ns=`fill="none" stroke-linecap="round" stroke-linejoin="round"`;
 const ICON={
