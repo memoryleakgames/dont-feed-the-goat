@@ -25,6 +25,8 @@
   // ---------- state ----------
   let lv = 0, S, hist = [], sel = null, cur = -1, busy = false, run = 0, fast = false, ready = false;
   let V; // what's on screen while events play: { g, m, k, au, wait }
+  let lid = 0; // how far the strip of text on top reaches down, in blocks
+  let sharp = 3200, slow = 0, frames = 0, seen = 0, before = 0, was = 0; // canvas width limit; it drops on machines that can’t keep up
   let mode = "pc", small = false, T = 60, D = 1, shake = 0, dirty = true, msgTimer = 0, nameTimer = 0;
   let W0 = [0, 0, 10, 7]; // the part of the board on screen, in blocks: left, top, width, height
   const still = () => set.reducedMotion();
@@ -53,14 +55,12 @@
     const safe = document.documentElement.classList.contains("ml-tv") ? Math.min(innerWidth, innerHeight) * .05 : 0;
     const pad = getComputedStyle($("notch")), inset = ["Left", "Top", "Right", "Bottom"].map((k) => parseFloat(pad["padding" + k]) || 0); // notch and home bar
     const vw = innerWidth - safe * 2 - inset[0] - inset[2], vh = innerHeight - safe * 2 - inset[1] - inset[3], ts = { normal: 1, large: 1.25, tv: 1.6 }[set.get().text] || 1;
-    mode = vw < vh * .95 ? "up" : vh < 560 ? "sd" : "pc"; small = mode !== "pc";
-    const trim = small || vw < 1100 ? .5 : 0;
-    const cw = R.W - 2 * trim, rh = R.H - 2 * trim;
-    let v;
+    mode = vw < vh * .95 && vw < 600 ? "up" : vh < 560 ? "sd" : "pc"; small = mode !== "pc";
+    let v; lid = 0;
     if (mode === "up") {
-      const wide = vw > 600, k = wide ? 1.5 : 1, s = vh < 700 ? .86 : 1, rest = wide ? 610 : vh < 700 ? 340 : 400, q = Math.min(ts, 1.2);
-      T = Math.min(vw / cw, (vh - rest) / rh);
-      v = { h: 27 * k, f: 15 * k * q, fs: 13 * k * q, fg: 22 * k, gap: 11 * k * s, g2: 8 * k, ih: 88 * k * s, ic: 56 * k * s, bh: 50 * k * s, bi: 28 * k, rd: 14 * k, c: 0 };
+      const s = vh < 700 ? .86 : 1, q = Math.min(ts, 1.2);
+      T = Math.min(vw / (R.W - 1), (vh - (vh < 700 ? 340 : 400)) / (R.H - 1)); W0 = [.5, .5, R.W - 1, R.H - 1];
+      v = { h: 27, f: 15 * q, fs: 13 * q, fg: 22, gap: 11 * s, g2: 8, ih: 88 * s, ic: 56 * s, bh: 50 * s, bi: 28, rd: 14, c: 0 };
     } else if (mode === "sd") {
       const bh = Math.max(44, Math.min(66, (vh - 34) / 5)), q = Math.min(ts, 1.15);
       v = { h: 17 * q, f: 14 * q, fs: 12 * q, fg: 13 * q, gap: 8, g2: vh < 330 ? 4 : 7, ih: bh, ic: bh * .8, bh, bi: bh * .52, rd: 12, c: Math.max(58, bh * 1.12), cr: Math.max(72, bh * 1.25) };
@@ -70,20 +70,24 @@
       const w0 = innerWidth / T, h0 = innerHeight / T;
       W0 = [(box[0] + box[2]) / 2 - (l + w / 2) / T, (box[1] + box[3]) / 2 - (inset[1] + safe + vh / 2) / T, w0, h0];
     } else {
-      const c = Math.max(310, Math.min(560, vw * .2)) * (ts > 1 ? 1.25 : 1), k = Math.min(c / 360, vh / 790);
-      T = Math.min((vw - c - 90 * Math.min(1, k)) / cw, (vh - 40) / rh);
-      v = { h: 40 * k, f: 18 * k * (ts > 1 ? 1.1 : 1), fs: 15.5 * k, fg: 32 * k, gap: 20 * k, g2: 12 * k, ih: 134 * k, ic: 92 * k, bh: 58 * k, bi: 34 * k, rd: 18 * k, c };
+      // Tablets, computers and TVs: the same, with one row of buttons along the bottom (two on an upright tablet) and a strip of text on top.
+      const two = vw < 900, big = ts > 1 ? 1.15 : 1, g = two ? 10 : Math.max(6, vw * .007), bh = Math.max(60, Math.min(190, vh * .088)) * big;
+      const bw = Math.min(bh * 1.3, (vw - 28 - 11 * g) / (two ? 6.2 : 10.8)), f = Math.max(15, bh * .23) * (ts > 1.3 && vw > 1000 ? 1.12 : 1), top = Math.max(50, two || ts > 1 ? f * 2.5 + 24 : f * 1.25 + 26), low = (two ? 2 : 1) * (bh + g) + 14;
+      const box = cave(), w = innerWidth - inset[0] - inset[2] - safe * 2 - 28, h = vh - top - low;
+      v = { h: f * 1.5, f, fs: Math.max(12, f * .85), fg: Math.min(bh * .24, bw * .19), fb: Math.max(11.5, Math.min(bh * .19, bw * .165)), gap: g, g2: g, ih: bh, ic: bh * .62, bh, bw, bi: bh * .5, rd: bh * .2, c: 0 };
+      T = Math.min(w / (box[2] - box[0] + .3), h / (box[3] - box[1] + .5), vh / 5.2);
+      W0 = [(box[0] + box[2]) / 2 - (inset[0] + safe + 14 + w / 2) / T, (box[1] + box[3]) / 2 - .05 - (inset[1] + safe + top + h / 2) / T, innerWidth / T, innerHeight / T]; lid = top / T;
+      document.body.style.setProperty("--low", low + "px");
     }
-    if (mode !== "sd") W0 = [trim, trim, cw, rh];
     v.t = T;
     for (const k in v) document.body.style.setProperty("--" + k, v[k] + "px");
     const title = document.body.classList.contains("at-title");
-    document.body.className = mode + (title ? " at-title" : "");
-    const L = $("pl"), Q = $("pr"), P = mode === "up" ? [["hd"], ["tip", "its", "act", "sys"]] : mode === "sd" ? [["me", "its"], ["act", "un"]] : [[], ["hd", "tip", "its", "act", "sys"]];
+    document.body.className = mode + (mode === "pc" && vw < 900 ? " two" : "") + (title ? " at-title" : "");
+    const L = $("pl"), Q = $("pr"), P = mode === "up" ? [["hd"], ["tip", "its", "act", "sys"]] : mode === "sd" ? [["me", "its"], ["act", "un"]] : [["hd", "tip"], ["sys", "its", "act"]];
     P[0].forEach((id) => L.append($(id))); P[1].forEach((id) => Q.append($(id)));
-    if (mode === "sd") $("b").append($("tip"), $("hd")); else $("sys").append($("un"), $("re"), $("me"));
-    $("b").style.width = W0[2] * T + "px"; $("b").style.height = W0[3] * T + "px"; FX.top = W0[1];
-    D = Math.min(devicePixelRatio || 1, 3, 2600 / (W0[2] * T));
+    if (mode === "sd") $("b").append($("tip"), $("hd")); else $("sys").append(...(mode === "pc" ? ["me", "un", "re"] : ["un", "re", "me"]).map($));
+    $("b").style.width = W0[2] * T + "px"; $("b").style.height = W0[3] * T + "px"; FX.top = W0[1] + lid;
+    D = Math.min(devicePixelRatio || 1, 3, (small ? 2600 : sharp) / (W0[2] * T));
     for (const c of [c0, c1, c2]) { c.width = Math.round(W0[2] * T * D); c.height = Math.round(W0[3] * T * D); }
     A.load(small ? "lo" : "hi"); dirty = true;
     if (S) { scene(); ui(); }
@@ -120,7 +124,7 @@
     FX.draw(c, t);
   }
   function bubbles(c, t) { // what's in the goat
-    const b = S.belly, x = V.k.x + .5 + (V.k.ox || 0) - .05 * V.k.f, y = Math.max(W0[1] + .42, V.k.y - .62), r = small ? .33 : .28;
+    const b = S.belly, x = V.k.x + .5 + (V.k.ox || 0) - .05 * V.k.f, y = Math.max(W0[1] + lid + .42, V.k.y - .62), r = small ? .33 : .28;
     const ring = (px, py, q) => { c.fillStyle = "#241423"; c.strokeStyle = "#ffcf5c"; c.lineWidth = .05; c.beginPath(); c.arc(px, py, q, 0, 7); c.fill(); c.stroke(); };
     const txt = (s, px, py, size, col) => { c.save(); c.translate(px, py); c.scale(.01, .01); c.font = `800 ${size}px Nunito,sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(s, 0, 3); c.restore(); };
     b.forEach((it, i) => {
@@ -427,6 +431,7 @@
   function finished() { data.done[lv] = true; if (S.got) data.gold[lv] = true; data.open = Math.max(data.open, Math.min(LV.length - 1, lv + 1)); }
   const lastOf = () => lv % PER === PER - 1;
   function winCard() {
+    msg("");
     const left = S.wait > 0, last = lastOf();
     $("wt").textContent = "You both got out!"; $("wq").textContent = LV[lv].done;
     $("wg").innerHTML = GI.icon("gold") + "<span>" + (S.got ? "You got the gold." : left ? "The gold is still in the goat." : data.gold[lv] ? "You left the gold this time." : "The gold is still in there. It’s optional.") + "</span>";
@@ -608,7 +613,7 @@
   // ---------- the panel ----------
   const lab = (k, n) => GI.icon(k) + "<span>" + n + "</span>";
   function ui() {
-    $("nm").textContent = LV[lv].name; $("lv").innerHTML = (mode === "sd" ? `${LV[lv].mine + 1}-${lv % PER + 1}` : `Mine ${LV[lv].mine + 1}, level ${lv % PER + 1}`) + (S.got || data.gold[lv] ? GI.icon("gold") : "");
+    $("nm").textContent = LV[lv].name; $("lv").innerHTML = (mode !== "up" ? `${LV[lv].mine + 1}-${lv % PER + 1}` : `Mine ${LV[lv].mine + 1}, level ${lv % PER + 1}`) + (S.got || data.gold[lv] ? GI.icon("gold") : "");
     const items = ORDER.filter((k) => k in LV[lv].items), box = $("its"), key = items.join();
     if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = ""; items.forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.className = "it"; b.dataset.it = k; b.onclick = () => pick(k); box.append(b); }); }
     for (const b of box.children) { const k = b.dataset.it, n = S.inv[k], h = GI.icon(k) + `<span>${NAME[k]}</span>` + (n > 1 ? `<b>${n}</b>` : ""); if (b.dataset.n !== String(n)) { b.innerHTML = h; b.dataset.n = n; } b.disabled = !n; b.setAttribute("aria-pressed", sel === k); b.setAttribute("aria-label", `${NAME[k]}, ${n} left`); }
@@ -688,11 +693,19 @@
   let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 100); });
   let text = set.get().text; set.onChange((s) => { if (s.text !== text) { text = s.text; layout(); } });
 
+  function pace(ms) { // average time between frames
+    if (before === Infinity) return;
+    if (before && ms > before * .85) { sharp = was; before = Infinity; return layout(); } // fewer pixels didn't help (a 30 Hz screen, low power mode), so go back and stop trying
+    if (ms < 26 || c2.width < 1100) { before = 0; return; }
+    before = ms; was = sharp; sharp = c2.width * .75; layout();
+  }
   let last = 0;
   function loop(ms) {
     requestAnimationFrame(loop);
     const t = ms / 1000; controls(t);
-    if (document.hidden) return;
+    if (document.hidden) { seen = 0; return; }
+    if (seen && mode === "pc" && S && $("title").hidden) { slow += Math.min(200, ms - seen); if (++frames === 90) { pace(slow / 90); slow = frames = 0; } }
+    seen = ms;
     if (!busy && !FX.busy && ms - last < 30) return; // half speed when nothing much is happening
     last = ms;
     if (!$("story").hidden) tale.draw();
@@ -700,7 +713,7 @@
     else if (S && V) { board(now()); if (V.fuse && V.fuse.im) { const { im, p, u } = V.fuse, c = c2.getContext("2d"), z = .8 + Math.sin(u * 40) * .06; c.drawImage(im, p[0] + .5 - z / 2, p[1] + .5 - z / 2, z, z * 1.04); } }
   }
 
-  GI.game = { act: doAct, load, undo, tap, start, get S() { return S; }, get busy() { return busy; }, tale, get aimed() { return opts()[cur]; }, set fast(v) { fast = v; }, get data() { return data; }, get view() { return { T, at: W0, mode, V }; } };
+  GI.game = { act: doAct, load, undo, tap, start, get S() { return S; }, get busy() { return busy; }, tale, get aimed() { return opts()[cur]; }, set fast(v) { fast = v; }, pace, get data() { return data; }, get view() { return { T, at: W0, mode, V }; } };
   document.body.classList.add("at-title"); titleUI(); layout(); menus();
   Promise.all([A.load("hi"), GI.mine.load("fossil", "art/fossil.webp"), GI.mine.load("alien", "art/alien.webp"), document.fonts.load("800 10px Nunito"), document.fonts.load('400 10px "Lilita One"')]).then(() => { titleScene(); if (S) scene(); document.documentElement.dataset.ready = "1"; });
   Object.keys(NAME).forEach(GI.iconImg);
