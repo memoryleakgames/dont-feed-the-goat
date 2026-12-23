@@ -522,6 +522,11 @@
     $("tiles").innerHTML = "";
     LV.forEach((L, i) => { if (L.mine !== m) return; const b = document.createElement("button"); b.type = "button"; b.disabled = i > top(); b.innerHTML = `<b>${i % PER + 1}</b><span>${i > top() ? "Locked" : L.name}</span><i>${data.gold[i] ? GI.icon("gold") : ""}${data.done[i] ? `<span class=ok>${GI.icon("check")}</span>` : ""}</i>`; b.setAttribute("aria-label", `Level ${i % PER + 1}, ${i > top() ? "locked" : L.name}${data.done[i] ? ", finished" : ""}${data.gold[i] ? ", gold found" : ""}`); if (i === data.lv) { b.setAttribute("aria-current", "true"); b.setAttribute("data-ml-default", ""); } b.onclick = () => start(i); $("tiles").append(b); });
   }
+  // The not so secret way to open every level: press the button you were told not to press, three times.
+  const NOPE = ["Definitely do not press", "Hey! It says do NOT press", "Last warning. Do not press!"];
+  let dared = 0;
+  function nope() { $("nope").textContent = NOPE[dared]; $("nope").dataset.n = dared; $("nope").hidden = top() >= LV.length - 1; $("noped").textContent = ["", "The goat looked up.", "The goat is walking over here."][dared] || ""; }
+  function levels() { dared = 0; levelTiles(); nope(); show("levels"); }
   function start(i, moves) { shut(); $("title").hidden = true; document.body.classList.remove("at-title"); load(i, moves); menus(); if (document.activeElement) document.activeElement.blur(); }
   function toTitle() { run++; busy = false; shut(); $("win").hidden = true; $("title").hidden = false; document.body.classList.add("at-title"); titleUI(); titleScene(); menus(); }
   function titleUI() { $("tplay").textContent = data.done.length || data.moves.length || data.lv ? "Keep digging" : "Dig in"; }
@@ -661,10 +666,16 @@
   on("go", rip); on("ca", call); on("tu", turn); on("un", undo); on("re", restart); on("me", pause); on("be", swap);
   on("wnext", next); on("wagain", restart0); on("wback", undo);
   function restart0() { load(lv); menus(); }
-  on("tplay", resume); on("tlev", () => { levelTiles(); show("levels"); }); on("thelp", help); on("tset", () => show("settings"));
+  on("tplay", resume); on("tlev", () => { levels(); }); on("thelp", help); on("tset", () => show("settings"));
   on("snext", storyDone);
-  on("mskip", () => { data.open = Math.max(data.open, lv + 1); start(lv + 1); msg("Skipped. The goat won’t tell anyone."); }); on("mlev", () => { levelTiles(); show("levels"); }); on("mhelp", help); on("mset", () => show("settings")); on("mquit", toTitle); on("mre", () => { shut(); restart(); menus(); });
-  on("elev", () => { levelTiles(); show("levels"); }); on("etitle", toTitle);
+  on("mskip", () => { data.open = Math.max(data.open, lv + 1); start(lv + 1); msg("Skipped. The goat won’t tell anyone."); }); on("mlev", () => { levels(); }); on("mhelp", help); on("mset", () => show("settings")); on("mquit", toTitle); on("mre", () => { shut(); restart(); menus(); });
+  on("nope", () => {
+    if (++dared < NOPE.length) { nope(); return dared === 1 ? snd.baa() : snd.rumble(); }
+    dared = 0; data.open = LV.length - 1; save(); levelTiles(MINES.indexOf($("lmine").textContent)); nope(); snd.munch(); snd.burp();
+    $("noped").textContent = "You pressed it. The goat ate all the locks, so every level is open.";
+    $("tiles").children[0].focus({ preventScroll: true });
+  });
+  on("elev", () => { levels(); }); on("etitle", toTitle);
   let sure = 0; on("wipe", () => { if (!sure) { sure = setTimeout(() => { sure = 0; $("wipe").textContent = "Start over from level 1"; }, 4000); $("wipe").textContent = "Erase everything? Tap again"; return; } clearTimeout(sure); sure = 0; $("wipe").textContent = "Start over from level 1"; data = fresh(); save(); toTitle(); });
   on("full", () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); }); if (!document.documentElement.requestFullscreen) $("full").hidden = true;
   document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = close));
