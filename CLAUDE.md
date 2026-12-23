@@ -12,8 +12,9 @@
 - Icons are SVG in `js/icons.js` and are also drawn on the canvas, so they must be valid XML.
 - Save key: `ml.gi.save`. A save stores the moves of the current level and replays them, so changing a level's map can cut a half-played level short. That is handled.
 - The menus follow the studio frame (square corners, black outlines, Rubik). The play area has its own look.
-- Three mines of 10 levels. `L.mine` comes from the level's position; `LOOK` in `js/mine.js` holds each mine's colors. Things that move by themselves (falling boulders, sliding crates) are drawn from `V.fly` in `js/game.js` while they move.
+- Four mines of 10 levels. `L.mine` comes from the level's position; `LOOK` in `js/mine.js` holds each mine's colors. Things that move by themselves (falling boulders, sliding crates) are drawn from `V.fly` in `js/game.js` while they move.
 - `window.GI_ALL = true` before the scripts unlocks every level. It is for test copies only and must not be in `index.html` here.
 - The opening is a wordless cartoon (`tale` in `js/game.js`): the goat eats the dynamite, burps, and the way in caves in. Kids are the audience, so keep jokes short and about the goat, and keep story text to a minimum.
 - Characters, food and rocks use real recordings (all CC0, from BigSoundBank). `tools/sounds.py` cuts them into `js/clips.js`; do not edit that file by hand. `js/sound.js` plays them with random versions and pitch, and falls back to coded sounds while they load.
 - A supply stays in your hand while you walk, call or turn the goat, or swap snacks; using it, undoing or tapping it again puts it away. Arrow keys step through the glowing spots first and walk when there is none that way.
+- Mine 4 (soda and the portable hole): a solid wall that has been opened stays open, and `holes()` in `js/mine.js` draws it by comparing the board with the level's map. The goat only swallows what touches its mouth, and it comes out at the first open block behind it (beans make it fly until something stops it).

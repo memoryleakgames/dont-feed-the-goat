@@ -45,6 +45,7 @@
       case "swing": { const v = u < .55 ? -2.5 * ease(u / .55) : -2.5 + 1.9 * clamp((u - .55) / .16); p.aF = ["low", v]; p.aN = ["low", v * .9]; p.lean = u < .55 ? -.12 * ease(u / .55) : .16; p.item = ["pick", "F", v]; p.head = u < .55 ? "open" : "happy"; break; }
       case "offer": { const v = -1.55 * ease(clamp(u * 3)); p.aF = ["low", v]; p.item = u < .75 ? [a.it, "F", 0] : null; p.head = "happy"; break; }
       case "toss": { const v = u < .4 ? .9 * ease(u / .4) : .9 - 2.8 * ease(clamp((u - .4) / .25)); p.aF = ["low", v]; p.item = u < .55 ? [a.it, "F", 0] : null; p.lean = u < .4 ? -.08 : .1; p.head = "open"; break; }
+      case "shake": { const s = u < .55, v = s ? -1.5 + S(t * 42) * .3 : -1.5; p.aF = ["low", v]; p.aN = ["low", v * .8]; p.item = [a.it, "F", s ? S(t * 42) * .3 : 1.5]; p.lean = s ? S(t * 42) * .03 : -.14; p.head = s ? "happy" : "shock"; break; }
       case "duck": p.sy = .82 + S(t * 40) * .008; p.aN = ["low", 2.75]; p.aF = ["low", -2.75]; p.head = "blink"; break;
       case "eat": { const v = -2.0 * ease(clamp(u * 4)); p.aF = ["low", v]; p.item = u < .85 ? ["beans", "F", .5] : null; p.head = u < .2 ? "open" : S(t * 24) > 0 ? "chew" : "open"; p.hr = S(t * 24) * .04; break; }
       case "swell": p.torso = 1; p.head = "shock"; p.sy = 1 + S(u * PI * 5) * .05 * (1 - u); p.aN = ["low", .5]; p.aF = ["low", -.5]; break;
@@ -73,6 +74,7 @@
       case "fall": p.l = [.5, .3, -.5, -.3]; p.head = "shock"; p.tail = .5; break;
       case "eat": p.head = u < .22 ? "burp" : S(t * 24) > 0 ? "chew" : "idle"; p.hr = u < .22 ? .12 : S(t * 24) * .05; p.hy = u > .8 ? -.05 : 0; p.sy = 1 + (u > .8 ? S((u - .8) * 5 * PI) * .06 : 0); break;
       case "gulp": p.head = "strain"; p.hr = -.25 * S(u * PI); p.bs = 1 + .1 * S(u * PI); break;
+      case "swallow": if (u < .45) { p.head = "burp"; p.hr = .1; p.hx = .14 + S(u * 7) * .06; p.lean = .06; p.bs = .96; } else { const v = (u - .45) / .55; p.head = "strain"; p.hr = -.3 * S(v * PI); p.body = 2; p.bs = 1 + .3 * ease(clamp(v * 2)) + S(t * 40) * .015; p.l = [.12, .1, -.12, -.1]; } break;
       case "burp": if (u < .38) { p.head = "strain"; p.hr = -.42 * ease(u / .38); p.bs = 1 + .13 * ease(u / .38); p.lean = -.05; } else { p.head = "burp"; p.hr = .13 + S(t * 60) * .02; p.hx = .12; p.lean = .05; p.bs = .97 + S(t * 50) * .012; p.tail = -.4; } break;
       case "fart": if (u < .34) { p.head = "strain"; p.bs = 1 + .14 * ease(u / .34) + S(t * 60) * .01; p.hr = S(t * 55) * .02; p.sy = 1 - .05 * (u / .34); p.tail = .2; } else { p.head = u < .8 ? "shock" : "blink"; p.tail = -1.1 + S(t * 50) * .22; p.dy = Math.abs(S(t * 30)) * .05; p.bs = .98; p.l = [-.12, -.12, 0, 0]; } break;
       case "pee": p.head = "blink"; p.hr = -.14; p.l[0] = 1.15 * ease(clamp(u * 5)) * ease(clamp((1 - u) * 6)); p.lean = -.03; p.tail = .3 + S(t * 8) * .1; break;
@@ -109,7 +111,9 @@
     c.save();
     c.translate(a.x + .5 + (a.ox || 0), a.y + 1.02 + (a.oy || 0));
     if (!a.air && a.do !== "hang" && a.do !== "climb") { c.fillStyle = "#00000050"; c.beginPath(); c.ellipse(0, -.01, a.who === "man" ? .3 : .42, .05, 0, 0, PI * 2); c.fill(); }
-    c.scale(K * a.f, K * p.sy);
+    const z = a.sc ?? 1; // on its way through a goat
+    if (z !== 1) c.translate(0, -.5 * (1 - z));
+    c.scale(K * a.f * z, K * p.sy * z);
     c.translate(a.who === "goat" ? -.5 : -.05, -p.dy);
     if (p.lean) { const cx = a.who === "goat" ? .3 : 0, cy = a.do === "rocket" ? -1.4 : 0; c.translate(cx, cy); c.rotate(p.lean); c.translate(-cx, -cy); }
     if (a.who === "man") {

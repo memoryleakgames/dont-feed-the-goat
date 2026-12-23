@@ -8,6 +8,7 @@
     { bands: ["#f0c06c", "#e39c50", "#cf7844", "#ad5644", "#863f4a", "#63304a", "#482544"], cave: ["#1c4351", "#143240"], far: "#235161", rim: "#5b2b37", ledge: "#ffdf94", grass: "#79b356" },
     { bands: ["#d9eaf0", "#a8cbe0", "#7da7cf", "#6283b8", "#50639d", "#414980", "#313363"], cave: ["#27355f", "#192345"], far: "#34487a", rim: "#343a70", ledge: "#f1faff", grass: "#a9d8ec" },
     { bands: ["#dccf85", "#adb468", "#7b965a", "#587c5b", "#41635a", "#344c53", "#2b3946"], cave: ["#432a3b", "#2a1926"], far: "#5a3a4c", rim: "#291c2a", ledge: "#f2a24c", grass: "#b9c45a" },
+    { bands: ["#ffd3c4", "#f5a3a8", "#dc7898", "#b35590", "#843f84", "#5a3073", "#38235a"], cave: ["#2a3f6b", "#1a2a4d"], far: "#38538a", rim: "#3f2358", ledge: "#ffe6a8", grass: "#7fd3c0" },
   ];
   let BANDS = LOOK[0].bands, look = LOOK[0];
   const BAND_Y = [-.2, .85, 1.75, 2.75, 3.8, 4.85, 5.75];
@@ -146,6 +147,10 @@
     pager() { box(-.6, -.36, 1.2, .72, .1, "#3c3a4a"); box(-.48, -.25, .96, .3, .04, "#a9c98a"); words("CALL MOM", 0, -.04, 16); for (const x of [-.38, -.2, .3]) el(x, .2, .06, .06, "#8e8aa0"); },
     gear() { const P = []; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, r = i % 5 < 2 ? .52 : .4; P.push([Math.cos(a) * r, Math.sin(a) * r]); } poly(P, "#9aa3a8"); el(0, 0, .27, .27, "#7f888e"); el(0, 0, .12, .12, INK); },
     wrench() { line([[0, -.25], [0, .3]], "#aab4ba", .17); poly([[-.26, -.6], [-.1, -.6], [-.1, -.38], [.1, -.38], [.1, -.6], [.26, -.6], [.26, -.28], [.09, -.12], [-.09, -.12], [-.26, -.28]], "#aab4ba"); el(0, .4, .2, .2, "#aab4ba"); el(0, .4, .09, .09, INK); },
+    cap() { const P = []; for (let i = 0; i < 42; i++) { const a = i / 42 * TAU, r = i % 2 ? .5 : .43; P.push([Math.cos(a) * r, Math.sin(a) * r]); } poly(P, "#c3ccda"); el(0, 0, .37, .37, "#f3efe4"); words("SORRY", 0, -.02, 17); words("TRY AGAIN", 0, .14, 11); },
+    boombox() { line([[-.5, -.3], [-.5, -.55], [.5, -.55], [.5, -.3]], "#8e8aa0", .08); box(-.8, -.34, 1.6, .8, .08, "#4b4a5c"); for (const x of [-.5, .5]) { el(x, .1, .25, .25, "#c3ccda"); el(x, .1, .18, .18, INK); el(x, .1, .07, .07, "#c3ccda"); } box(-.2, -.02, .4, .26, .03, "#ffe9b0"); for (let i = 0; i < 5; i++) box(-.2 + i * .085, -.24, .06, .1, .01, "#ff6f61"); },
+    spring() { const P = []; for (let i = 0; i <= 90; i++) { const u = i / 90, a = u * TAU * 9, q = Math.PI * (1 - u); P.push([Math.cos(q) * .5 + Math.cos(a) * .1, .35 - Math.sin(q) * .62 + Math.sin(a) * .15]); } line(P, "#aab4ba", .045); },
+    tv() { line([[-.05, -.4], [-.35, -.72]], INK, .04); line([[.05, -.4], [.35, -.72]], INK, .04); box(-.6, -.42, 1.2, .9, .1, "#9a6a45"); box(-.48, -.31, .75, .66, .12, "#4a5568"); words("PLEASE", -.105, -.02, 14, "#dfe8f0"); words("STAND BY", -.105, .14, 14, "#dfe8f0"); for (const y of [-.18, .06]) el(.43, y, .08, .08, "#e8d9b0"); },
     alien() { felt("alien"); }, fossil() { felt("fossil"); },
   };
   function felt(k) { const im = pics[k]; if (im && im.complete && im.naturalWidth) { const w = im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -w / 2, -.5, w, 1); } }
@@ -182,6 +187,12 @@
   function icicles(seed) { // mine 2: frost hanging off the ceilings
     for (const l of caveLoop) l.forEach((p, i) => { if (p[2] !== "c" || hs(i, seed) < .35) return; const h = .1 + hs(i, seed, 4) * .22; poly([[p[0] - .05, p[1] + .1], [p[0] + .06, p[1] + .1], [p[0], p[1] + .12 + h]], i % 2 ? "#8fb6dc" : "#b9d8ee"); });
   }
+  function fizz(seed) { // mine 4: still bubbles hanging in the dark
+    for (let i = 0; i < 46; i++) {
+      const x = hs(i, seed, 1) * 10, y = 1 + hs(i, seed, 2) * 5, r = .04 + hs(i, seed, 3) ** 2 * .2;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = mix(look.far, look.cave[0], .45); ctx.fill(); el(x - r * .3, y - r * .35, r * .3, r * .22, look.far);
+    }
+  }
   function wayOut(ex) { // daylight and grass, framed by timber
     ctx.save(); ctx.translate(ex[0] - 8, ex[1] - 4);
     ctx.save(); ctx.beginPath(); ctx.moveTo(8.17, 5.1); ctx.lineTo(8.17, 4.1); ctx.lineTo(9, 4.1); ctx.lineTo(9, 5.1); ctx.closePath(); ctx.clip();
@@ -194,11 +205,11 @@
     ctx.restore();
   }
 
-  let caveLoop = [], dirtLoop = [], stoneLoop = [];
+  let plan = [], caveLoop = [], dirtLoop = [], stoneLoop = [];
   function scene(c, L, k, view = [0, 0, 10, 7]) { // k: pixels per block, for the buried jokes
     ctx = c;
     const wall = (x, y) => ((L.map[y] || "")[x] || "#") === "#", open = (x, y) => !wall(x, y), seed = GI.LEVELS.indexOf(L);
-    look = LOOK[L.mine || 0]; BANDS = look.bands;
+    plan = L.map; look = LOOK[L.mine || 0]; BANDS = look.bands;
     caveLoop = trace(open, .06, 2);
     walls(seed, view);
     (L.eggs || []).forEach((e) => buried(e, k, EGG[e[0]]));
@@ -211,7 +222,7 @@
       for (let x = -1; x < 11; x += .22) P.push([x, 5.4 - h - noise(x * f, 1, sd + seed) * h * 2.4]);
       P.push([11, 8]); smooth(P, col);
     }
-    if (L.mine === 2) machines(seed);
+    if (L.mine === 2) machines(seed); else if (L.mine === 3) fizz(seed);
     if (L.beam) beam(L.beam);
     if (L.mine === 1) icicles(seed);
     ctx.restore();
@@ -315,8 +326,15 @@
       line([[x + .5 + d * .74, y + 1.02], [x + .5 + d * .8, y + .72]], "#3a2418", .13); line([[x + .5 + d * .74, y + 1], [x + .5 + d * .8, y + .74]], "#a8693a", .075);
     }
   }
+  // A portable hole stays open for good, so any solid wall that isn't there anymore shows one.
+  const holed = (g, x, y) => g[R.idx(x, y)] === "w" || ((plan[y] || "")[x] === "#" && g[R.idx(x, y)] !== "#");
+  function holes(g) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < C; x++) if (holed(g, x, y)) {
+      const cx = x + .5, cy = y + .5; el(cx, cy, .6, .56, "#f3e9ff"); el(cx, cy, .575, .53, "#7a4fb0"); el(cx, cy, .53, .49, "#150d22"); el(cx + .03, cy + .05, .44, .39, "#0a0612");
+    }
+  }
   function blocks(c, g) {
-    ctx = c;
+    ctx = c; holes(g);
     const at = (x, y) => (x < 0 || y < 0 || x >= C || y >= H ? "#" : g[R.idx(x, y)]);
     dirtLoop = trace((x, y) => at(x, y) === "d", .05, 5); stoneLoop = trace((x, y) => at(x, y) === "c", .04, 6);
     if (dirtLoop.length) dirt(at);
@@ -345,8 +363,8 @@
 
   GI.mine = {
     board: wood, scene, blocks, nugget, flag, bubble, ropes, hs, lit,
-    piece(c, k, x, y, turn) { ctx = c; PIECE[k](x, y, turn); }, // one that is on its way somewhere
-    clipCave(c) { loops(c, caveLoop); c.clip(); },
+    piece(c, k, x, y, turn, s = 1) { ctx = c; if (s === 1) return PIECE[k](x, y, turn); c.save(); c.translate(x + .5, y + .5); c.scale(s, s); c.translate(-.5, -.5); PIECE[k](0, 0, turn); c.restore(); }, // one that is on its way somewhere
+    clipCave(c, g) { loops(c, caveLoop); if (g) for (let y = 0; y < H; y++) for (let x = 0; x < C; x++) if (holed(g, x, y)) c.rect(x, y, 1, 1); c.clip(); },
     load(k, src) { const im = new Image(); pics[k] = im; im.src = src; return im.decode().catch(() => {}); },
     UI: ["#241423", "#3a2035", "#ffcf5c", "#f8ecd2"],
   };

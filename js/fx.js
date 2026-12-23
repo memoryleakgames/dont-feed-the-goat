@@ -39,6 +39,16 @@
         for (const [k, col] of [[1, "#d8322f"], [.76, "#ff7a33"], [.5, "#ffcf5c"], [.24, "#fffbe6"]]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, -.03); for (let i = 1; i <= 12; i++) c.lineTo(L * k ** .3 * i / 12, -w * k * (.35 + .65 * i / 12) * (1 + .2 * Math.sin(i * 2.3 + u * 40))); c.lineTo(L * k ** .3 + .3 * k, 0); for (let i = 12; i >= 1; i--) c.lineTo(L * k ** .3 * i / 12, w * k * (.35 + .65 * i / 12) * (1 + .2 * Math.sin(i * 2.9 + u * 37))); c.lineTo(0, .03); c.fill(); }
       });
     },
+    fizz(x, y, f, n, dur = .8) { // a jet of shaken soda
+      add(dur, (c, u) => { // a chain of foam blobs, thin at the mouth and fat at the far end
+        const L = n * Math.min(1, u * 3), N = Math.max(5, Math.ceil(n * 6)); c.globalAlpha = u > .7 ? (1 - u) / .3 : 1; c.translate(x, y); c.scale(f, 1);
+        for (const [grow, up, col] of [[.045, 0, "#9a5a2e"], [0, 0, "#f3cf9a"], [-.05, -.03, "#fffaf0"]]) for (let q = 0; q <= N; q++) {
+          const v = q / N, r = (.1 + .24 * Math.min(1, v * L * .8 + .1)) * (.8 + .35 * hs(q, 11)) * (1 - u * .35) + grow;
+          if (r > 0) dot(c, L * v, up + Math.sin(q * 2.3 - u * 34) * .08 * (.3 + v), r, col);
+        }
+      });
+      for (let i = 0; i < 8 + n * 5; i++) { const q = hs(i, x, y), v = (hs(i, y, 2) - .5) * .9; add(.7, (c, u) => { c.globalAlpha = 1 - u * u; dot(c, x + f * n * q + f * u * .3, y + v * u - Math.sin(u * 3) * .15 + u * u * .5, .03 + hs(i, 7) * .05, i % 3 ? "#ffe9c4" : "#d98a3d"); }, dur * .2 + q * .25); }
+    },
     puff(x, y, f, n = 7) { for (let i = 0; i < n; i++) { const a = (hs(i, x) - .5) * 1.6; add(.8, (c, u) => { c.globalAlpha = .75 * (1 - u); dot(c, x - f * Math.cos(a) * u * (.4 + hs(i) * .6), y + Math.sin(a) * u * .5, .08 + u * .2, i % 2 ? "#b8dc4a" : "#8fbf3a"); }, i * .03); } },
     stream(x0, y0, x1, y1, dur) { // you know what this is
       add(dur, (c, u) => {

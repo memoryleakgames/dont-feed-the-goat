@@ -3,13 +3,14 @@
   "use strict";
   const GI = window.GI, R = GI.rules, LV = GI.LEVELS, FX = GI.fx, snd = GI.snd, A = GI.actors, set = ML.input.settings;
   const $ = (id) => document.getElementById(id), now = () => performance.now() / 1000;
-  const ORDER = ["pick", "dyn", "beans", "water", "hot", "gum", "mag", "rope"], NAME = { pick: "Pickaxe", dyn: "Dynamite", beans: "Beans", water: "Water", hot: "Hot sauce", gum: "Gum", mag: "Magnet", rope: "Rope" };
-  const MINES = ["Mine 1: the hungry one", "Mine 2: the cold one", "Mine 3: the old machine room"], PER = 10;
+  const ORDER = ["pick", "dyn", "beans", "water", "hot", "gum", "mag", "rope", "soda", "hole"], NAME = { pick: "Pickaxe", dyn: "Dynamite", beans: "Beans", water: "Water", hot: "Hot sauce", gum: "Gum", mag: "Magnet", rope: "Rope", soda: "Soda", hole: "Portable hole" };
+  const MINES = ["Mine 1: the hungry one", "Mine 2: the cold one", "Mine 3: the old machine room", "Mine 4: the fizzy one"], PER = 10;
   const TIP = {
     pick: "Tap dirt to chip it, or tap the goat to feed it.", dyn: "Tap a glowing spot to blow it up, or tap the goat to feed it.",
     beans: "Tap yourself to eat the beans, or tap the goat to feed it.", water: "Tap lava to cool a little, or tap the goat to feed it.",
     hot: "Tap ice to melt it, or tap the goat to feed it.", gum: "Tap a loose boulder to stick it in place, or tap the goat to feed it.",
     mag: "Tap a crate in your row to pull it over, or tap the goat to feed it.", rope: "Tap a drop to hang the rope down it, or tap the goat to feed it.",
+    soda: "Tap a boulder or crate beside you to spray it away, or tap the goat to feed it.", hole: "Tap a wall or the floor to put the hole there, or tap the goat to feed it.",
   };
 
   // ---------- saving ----------
@@ -17,7 +18,7 @@
   const fresh = () => ({ lv: 0, open: 0, done: [], gold: [], moves: [], story: false });
   const loaded = store.load();
   let data = Object.assign(fresh(), loaded.data || {});
-  if (data.done[PER - 1]) data.open = Math.max(data.open, PER); // finished mine 1 before there was a mine 2
+  for (let i = PER; i < LV.length; i += PER) if (data.done[i - 1]) data.open = Math.max(data.open, i); // finished a mine before the next one was added
   const top = () => (window.GI_ALL ? LV.length - 1 : data.open); // GI_ALL: a test copy with every level unlocked
   const save = () => { if (loaded.status !== "newer") store.write(data); };
 
@@ -101,7 +102,7 @@
     if (dirty) { GI.mine.blocks(unit(c1), V.g); dirty = false; }
     const c = unit(c2), m = V.m, k = V.k, quiet = still();
     if (shake > 0) { if (set.get().shake && !quiet) c.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake = Math.max(0, shake * .9 - .003); }
-    c.save(); GI.mine.clipCave(c); GI.lava.draw(c, V.g, quiet ? t * .4 : t, T * D); c.restore();
+    c.save(); GI.mine.clipCave(c, V.g); GI.lava.draw(c, V.g, quiet ? t * .4 : t, T * D); c.restore();
     GI.mine.flag(c, S.ex, quiet ? 1 : t);
     if (V.au) { const stuck = !R.open(V.g[R.idx(Math.round(V.au[0]), Math.round(V.au[1]))]); GI.mine.nugget(c, V.au[0] + .5, V.au[1] + (stuck ? .5 : .78), stuck ? 1 : .9, t, stuck); }
     GI.mine.ropes(c, V.g, quiet ? 0 : t);
@@ -110,7 +111,7 @@
     const near = Math.abs(m.x - k.x) < .4 && Math.abs(m.y - k.y) < .4 && k.do !== "rocket" && k.do !== "jet" && k.do !== "float";
     m.ox = near ? -.22 : 0; k.ox = near ? .2 : 0;
     A.draw(c, m, t, small, quiet); A.draw(c, k, t, small, quiet);
-    for (const f of V.fly || []) f.c === "b" ? GI.mine.bubble(c, f.x, f.y, t, false, f.s) : GI.mine.piece(c, f.c, f.x, f.y, f.turn);
+    for (const f of V.fly || []) f.c === "b" ? GI.mine.bubble(c, f.x, f.y, t, false, f.s) : f.c === "gold" ? GI.mine.nugget(c, f.x + .5, f.y + .78, .9 * (f.s ?? 1), t, false) : GI.mine.piece(c, f.c, f.x, f.y, f.turn, f.s);
     if (V.tongue) { const q = V.tongue; for (const [w, col] of [[.2, "#8e2a4a"], [.13, "#f0708f"], [.04, "#ffb3c4"]]) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.beginPath(); for (let i = 0; i <= 16; i++) c.lineTo(q.x0 + (q.x1 - q.x0) * i / 16, q.y0 + (q.y1 - q.y0) * i / 16 + Math.sin(i * .9 - t * 22) * .035 * Math.sin(i / 16 * Math.PI) - (w === .04 ? .02 : 0)); c.stroke(); } }
     const gas = []; V.g.forEach((v, i) => { if (v === "g") gas.push([i % R.W, (i / R.W) | 0]); });
     if (gas.length) FX.gas(c, gas, quiet ? 0 : t);
@@ -296,6 +297,46 @@
           const g = V.g.slice(); g[R.idx(e.from[0], e.from[1])] = " "; grid(g); const p = { c: "m", x: e.from[0], y: e.from[1] }; V.fly = [p]; await tween(.38, (u) => { p.x = e.from[0] + (e.to[0] - e.from[0]) * u * u; }); if (!alive()) return;
           V.fly = []; grid(e.g); snd.clang(); shake = .16; FX.say("CLANG", e.to[0] + .5, e.to[1] - .1, "#dbe6ee"); await wait(.25); m.do = "idle"; break;
         }
+        case "hole": look(e.p); acting(m, "toss", .45, { it: "hole" }); await wait(.26); if (!alive()) return; snd.slap(); FX.say("fwop!", e.p[0] + .5, e.p[1] - .1, "#d9b8ff"); grid(e.g); await wait(.4); m.do = "idle"; break;
+        case "spray": {
+          const d = e.to[0] > e.from[0] ? 1 : -1, n = Math.abs(e.to[0] - e.from[0]), p = { c: e.c, x: e.from[0], y: e.from[1], turn: 0 };
+          m.f = d; acting(m, "shake", 1.5, { it: "soda" }); snd.shake(); FX.say("shake shake", m.x + .5, m.y - .2, "#ffe0a8", .8); await wait(.82); if (!alive()) return;
+          snd.spray(); FX.say("FSSSSSHT!", m.x + .5, m.y - .2, "#ffe0a8"); FX.fizz(m.x + .5 + d * .35, m.y + .45, d, .55, .7 + n * .06); shake = .06; await wait(.1); if (!alive()) return;
+          const g = V.g.slice(); g[R.idx(p.x, p.y)] = " "; grid(g); V.fly = [p]; await tween(.3 + n * .11, (u) => { const v = 1 - (1 - u) ** 2; p.x = e.from[0] + (e.to[0] - e.from[0]) * v; if (e.c === "o") p.turn = (p.x - e.from[0]) * 2.1; }); if (!alive()) return;
+          V.fly = []; grid(e.g); e.c === "m" ? snd.clang(true) : snd.thud(); await wait(.12); m.do = "idle"; break;
+        }
+        case "blow": {
+          const two = e.n.length > 1, was = m.do; closeUp(k); if (two) { acting(k, "swell", .8); snd.rumble(); FX.say("uh oh", k.x + .5, k.y - .25, "#c9ee4f"); await wait(.8); if (!alive()) return; acting(k, "jet"); } else { await wait(small ? .25 : 0); acting(k, "burp", 1.35); await wait(.5); }
+          if (!alive()) return; closeUp(null, false);
+          const p = A.spot(k, "mouth", small), b = A.spot(k, "butt", small), far = Math.max(1, ...e.moved.map((q) => Math.abs(q.to[0] - q.from[0]))), g = V.g.slice(), y = k.y, my = m.y;
+          snd.burp(); snd.gush(); shake = two ? .3 : .18; input.rumble(undefined, two ? 400 : 200, .8); FX.say(two ? "BLAAARRRT!" : "BUUUURP!", k.x + .5, k.y - .25, "#ffe0a8", 1.3); FX.fizz(p[0], p[1], k.f, Math.max(.8, e.n[0] - .2), 1);
+          if (two) { snd.fart(); FX.fizz(b[0], b[1], -k.f, Math.max(.8, e.n[1] - .2), 1); }
+          const ride = e.moved.find((q) => q.c === "you"), gold = e.moved.find((q) => q.c === "gold"); if (ride) { m.f = -Math.sign(ride.to[0] - ride.from[0]) || m.f; acting(m, "ride"); m.air = true; snd.gasp(); } else if (was === "idle") acting(m, "whoa");
+          await wait(.12); if (!alive()) return;
+          const fly = e.moved.filter((q) => q !== ride && q !== gold).map((q) => { g[R.idx(q.from[0], y)] = " "; return { c: q.c, x: q.from[0], y, turn: 0, q }; }); grid(g); V.fly = fly;
+          await tween(.3 + far * .1, (u) => {
+            const v = 1 - (1 - u) ** 1.7, at = (q) => q.from[0] + (q.to[0] - q.from[0]) * v;
+            for (const o of fly) { o.x = at(o.q); if (o.c === "o") o.turn = (o.x - o.q.from[0]) * 2.1; }
+            if (ride) { m.x = at(ride); m.y = my - Math.sin(u * Math.PI) * .12; } if (gold && V.au) V.au = [at(gold), V.au[1]];
+          });
+          if (!alive()) return; V.fly = []; grid(e.g); m.air = false; if (fly.length) fly.some((o) => o.c === "m") ? snd.clang() : snd.thud(); if (ride) { snd.land(); m.do = "idle"; FX.say("oof", m.x + .5, m.y - .1, "#fff", .8); }
+          await wait(.35); k.do = "idle"; if (!ride) m.do = "idle"; break;
+        }
+        case "through": { // in one end and out the other
+          const you = e.c === "you", f = k.f, y = k.y, x0 = e.from[0], x1 = e.to[0], far = Math.abs(x1 - k.x), o = you ? m : { c: e.c, x: x0, y, turn: 0, s: 1 }, size = (v) => { if (you) m.sc = v; else o.s = v; };
+          closeUp(k); await wait(small ? .25 : 0); acting(k, "swallow", 1.3); snd.slurp(); FX.say("SHLOOOP!", k.x + .5, k.y - .25, "#d9b8ff", 1.2);
+          if (you) { m.f = -f; acting(m, "ride"); m.air = true; snd.gasp(); } else { if (e.c === "gold") V.au = null; else { const g = V.g.slice(); g[R.idx(x0, y)] = " "; grid(g); } V.fly = [o]; }
+          await tween(.5, (u) => { o.x = x0 + (k.x + f * .42 - x0) * u; o.y = y - .04 * u; size(1 - .88 * u * u); o.turn = -f * u * 2; }); if (!alive()) return;
+          size(.001); V.fly = []; snd.gulp(); await wait(.35); if (!alive()) return; snd.rumble(); await wait(.45); if (!alive()) return; closeUp(null, false);
+          acting(k, e.shot ? "jet" : "fart", .7); if (!e.shot) { k.t0 -= .24; } // straight to the good part
+          snd.cork(); FX.say(e.shot ? "KA-POP!" : "POP!", k.x + .5, k.y - .25, "#d9b8ff", 1.3); const b = A.spot(k, "butt", small); FX.puff(b[0], b[1], f, 10); shake = e.shot ? .3 : .12; if (e.shot) { snd.rocket(); FX.exhaust(b[0], b[1], -f); }
+          const rocky = !e.shot && far > 1; if (rocky) { snd.boom(); const l = []; for (let i = k.x - f; i !== x1; i -= f) l.push([i, y]); FX.dust(l, "#b8a0c8"); }
+          if (!you) V.fly = [o]; o.x = k.x - f * .4;
+          await tween(.3 + far * (e.shot ? .07 : .12), (u) => { o.x = k.x - f * .4 + (x1 - k.x + f * .4) * u; o.y = y - Math.sin(u * Math.PI) * (rocky ? 0 : .16); size(rocky ? (u < .7 ? .22 : .22 + .78 * (u - .7) / .3) : Math.min(1, .15 + u * 1.3)); o.turn = -f * u * 3; if (e.shot && u < .8) FX.exhaust(o.x + .5 + f * .4, y + .5, f); }); if (!alive()) return;
+          V.fly = []; size(1); if (e.c === "gold") V.au = [x1, y]; grid(e.g); if (you) { m.y = y; m.air = false; m.do = "idle"; snd.land(); FX.say("ewwww", m.x + .5, m.y - .2, "#fff"); } else e.c === "m" ? snd.clang() : snd.thud();
+          await wait(.35); k.do = "idle"; break;
+        }
+        case "hic": acting(k, "gulp", .6); snd.gulp(); FX.say("hic!", k.x + .5, k.y - .2, "#d9b8ff"); await wait(.6); k.do = "idle"; break;
         case "rope": look(e.p); acting(m, "toss", .45, { it: "rope" }); await wait(.26); if (!alive()) return; snd.creak(); grid(e.g); await wait(.4); m.do = "idle"; break;
         case "drop": {
           const g = V.g.slice(), p = { c: e.c, x: e.from[0], y: e.from[1], s: 1 }; g[R.idx(p.x, p.y)] = " "; grid(g); V.fly = [p]; const y0 = p.y, d = e.to[1] - y0;
@@ -395,8 +436,8 @@
   function ending(m) { // the card after each mine
     const all = m === MINES.length - 1, n = goldCount(m);
     $("etitle1").textContent = all ? "You’re out! For good!" : "You’re out!";
-    $("etext").textContent = [`You and the goat made it through all ten levels, with ${n} of 10 gold nuggets.`, `You’re both a little frosty, with ${n} of 10 gold nuggets from this mine.`, `Three mines, thirty levels and ${goldCount()} of 30 gold nuggets.`][m];
-    $("emore").innerHTML = ["Fresh air! Sunshine! Then the goat smells something. It’s hot sauce. It runs into <b>another mine.</b>", "You’re nearly home when the goat stops. Something shiny! It runs into <b>one more mine.</b>", "You sit down for a nice, quiet lunch."][m];
+    $("etext").textContent = [`You and the goat made it through all ten levels, with ${n} of 10 gold nuggets.`, `You’re both a little frosty, with ${n} of 10 gold nuggets from this mine.`, `You both smell like machine oil, with ${n} of 10 gold nuggets from this mine.`, `Four mines, forty levels and ${goldCount()} of 40 gold nuggets.`][m];
+    $("emore").innerHTML = ["Fresh air! Sunshine! Then the goat smells something. It’s hot sauce. It runs into <b>another mine.</b>", "You’re nearly home when the goat stops. Something shiny! It runs into <b>a third mine.</b>", "You sit down for a nice, quiet soda. The goat wants one too. It runs into <b>one more mine.</b>", "You sit down for a nice, quiet lunch."][m];
     $("elast").textContent = all ? "The goat ate it." : ""; $("elast").hidden = !all;
     $("enext").textContent = all ? "Title screen" : `On to mine ${m + 2}`; $("enext").onclick = () => (all ? toTitle() : start(lv + 1)); $("etitle").hidden = all;
   }

@@ -227,25 +227,30 @@
     }
     return u === x ? null : [u, y];
   }
-  function blow(S, x, y, f, ev) { // everything loose in the row flies off, over any gap, until something stops it
-    var line = [], things = [], taken = new Set(), i, c;
-    for (i = x + f; inb(i, y); i += f) {
-      c = at(S, i, y);
-      if (c === "l" || (solid(c) && c !== "o" && c !== "m")) break;
-      line.push(i);
-      if (c === "o" || c === "m") things.push({ c: c, x: i });
-      if (S.au && !S.got && same(S.au, [i, y])) things.push({ c: "gold", x: i });
-      if (same(S.m, [i, y])) things.push({ c: "you", x: i });
-    }
-    things.forEach(function (t) { if (t.c === "o" || t.c === "m") S.g[idx(t.x, y)] = " "; });
-    things.reverse().forEach(function (t) {
-      var j = line.indexOf(t.x), big = t.c === "o" || t.c === "m";
-      while (j + 1 < line.length && !taken.has(line[j + 1]) && !(big && at(S, line[j + 1], y) === "X")) j++;
-      taken.add(line[j]); t.to = line[j];
-      if (big) S.g[idx(t.to, y)] = t.c; else if (t.c === "you") S.m = [t.to, y]; else S.au = [t.to, y];
+  function blow(S, x, y, dirs, ev) { // everything loose in the row flies off, over any gap, until something stops it
+    var moved = [], reach = [];
+    dirs.forEach(function (f) {
+      var line = [], things = [], taken = {}, i, c;
+      for (i = x + f; inb(i, y); i += f) {
+        c = at(S, i, y);
+        if (c === "l" || (solid(c) && c !== "o" && c !== "m")) break;
+        line.push(i);
+        if (c === "o" || c === "m") things.push({ c: c, x: i });
+        if (S.au && !S.got && same(S.au, [i, y])) things.push({ c: "gold", x: i });
+        if (same(S.m, [i, y])) things.push({ c: "you", x: i });
+      }
+      things.forEach(function (t) { if (t.c === "o" || t.c === "m") S.g[idx(t.x, y)] = " "; });
+      things.reverse().forEach(function (t) { // the farthest one goes first, and the next one stops behind it
+        var j = line.indexOf(t.x), big = t.c === "o" || t.c === "m";
+        while (j + 1 < line.length && !taken[line[j + 1]] && !(big && at(S, line[j + 1], y) === "X")) j++;
+        t.to = line[j]; taken[t.to] = true;
+        if (big) S.g[idx(t.to, y)] = t.c; else if (t.c === "you") S.m = [t.to, y]; else S.au = [t.to, y];
+        moved.push({ c: t.c, from: [t.x, y], to: [t.to, y] });
+      });
+      reach.push(line.length);
     });
-    ev.push({ t: "blow", f: f, n: line.length, moved: things.map(function (t) { return { c: t.c, from: [t.x, y], to: [t.to, y] }; }), g: S.g.slice() });
-    things.forEach(function (t) { if (t.c === "you") { var p = []; for (var k = t.x; k !== t.to + f; k += f) p.push([k, y]); pocket(S, ev, p, "m"); } });
+    ev.push({ t: "blow", f: dirs[0], n: reach, moved: moved, g: S.g.slice() });
+    if (moved.some(function (t) { return t.c === "you"; })) pocket(S, ev, [S.m], "m");
   }
 
   // ---------- what you can do by hand ----------
@@ -338,8 +343,8 @@
       if (gas.length) blast(S, ev, gas);
       return;
     }
-    if (it === "soda") { blow(S, x, y, f, ev); return; }
-    if (it === "both") { blow(S, x, y, f, ev); blow(S, x, y, -f, ev); return; }
+    if (it === "soda") { blow(S, x, y, [f], ev); return; }
+    if (it === "both") { blow(S, x, y, [f, -f], ev); return; }
     if (it === "hole" || it === "cannon") { // in at the front, out at the back, no matter how much rock is behind it
       var in1 = null, w = null, out = null;
       in1 = x + f; c = at(S, in1, y);

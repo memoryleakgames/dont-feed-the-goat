@@ -2,7 +2,7 @@
 
 You’re stuck in a mine with a goat that eats anything. Feed it dynamite, beans and hot sauce to get out.
 
-A side-view puzzle game with no clock and unlimited undo. Get yourself and the goat to the flag. Every supply does one thing in your hands and something else in the goat. Three mines of ten levels, each level with one optional gold nugget.
+A side-view puzzle game with no clock and unlimited undo. Get yourself and the goat to the flag. Every supply does one thing in your hands and something else in the goat. Four mines of ten levels, each level with one optional gold nugget.
 
 Plain JavaScript with no build step and no server: open `index.html`.
 
