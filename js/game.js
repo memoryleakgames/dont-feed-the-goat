@@ -152,10 +152,11 @@
   }
 
   // ---------- playing back what happened ----------
+  // Undo can cut in at any moment. A move that was cut short must never draw again, so its waits simply never end.
   function tween(s, f) {
     if (fast) { f(1); return Promise.resolve(); }
     const id = run, t0 = now();
-    return new Promise((r) => { const go = () => { if (id !== run) return r(); const u = Math.min(1, (now() - t0) / s); f(u); u < 1 ? requestAnimationFrame(go) : r(); }; go(); });
+    return new Promise((r) => { const go = () => { if (id !== run) return; const u = Math.min(1, (now() - t0) / s); f(u); u < 1 ? requestAnimationFrame(go) : r(); }; go(); });
   }
   async function movePath(a, path, fall) {
     const id = run;
@@ -174,7 +175,7 @@
     a.do = "idle"; a.do = rest(a); a.air = false;
   }
   async function play(ev) {
-    const id = run, m = V.m, k = V.k, alive = () => id === run, grid = (g) => { V.g = g; dirty = true; };
+    const id = run, m = V.m, k = V.k, alive = () => id === run, wait = (s) => new Promise((r) => setTimeout(() => { if (alive()) r(); }, fast ? 0 : s * 1000)), grid = (g) => { V.g = g; dirty = true; };
     const look = (p) => { if (p[0] !== m.x) m.f = p[0] > m.x ? 1 : -1; };
     for (const e of ev) {
       if (!alive()) return;
@@ -511,7 +512,7 @@
   const SHEETS = ["settings", "help", "levels", "end", "menu", "story"];
   let back = [];
   const openSheet = () => SHEETS.find((s) => !$(s).hidden);
-  function menus() { const s = openSheet(), t = !$("title").hidden; input.menu(s ? $(s) : t ? $("title") : !$("win").hidden ? $("win") : null); $("g").inert = !!(s || t); $("title").inert = !!s; }
+  function menus() { spent = true; const s = openSheet(), t = !$("title").hidden; input.menu(s ? $(s) : t ? $("title") : !$("win").hidden ? $("win") : null); $("g").inert = !!(s || t); $("title").inert = !!s; }
   function show(id) { const o = openSheet(); if (o) { back.push(o); $(o).hidden = true; } $(id).hidden = false; $(id).scrollTop = 0; menus(); const f = $(id).querySelector("[data-ml-default]") || $(id).querySelector("button"); if (f) f.focus({ preventScroll: true }); snd.put(); }
   function close() { const o = openSheet(); if (o) $(o).hidden = true; const b = back.pop(); if (b) $(b).hidden = false; menus(); if (document.activeElement && !openSheet() && $("title").hidden) document.activeElement.blur(); }
   function shut() { back = []; SHEETS.forEach((s) => ($(s).hidden = true)); }
@@ -532,7 +533,7 @@
   function titleUI() { $("tplay").textContent = data.done.length || data.moves.length || data.lv ? "Keep digging" : "Dig in"; }
   function resume() { snd.wake(); if (!data.story) { show("story"); tale.start(); } else start(data.lv, data.moves); }
   function storyDone() { if (tale.age() < .6) return; FX.clear(); data.story = true; save(); start(data.lv, data.moves); }
-  function pause() { if (openSheet()) return shut(), menus(); if (!$("title").hidden) return; if (sel) return pick(sel); show("menu"); $("mlv").textContent = `Mine ${LV[lv].mine + 1}, level ${lv % PER + 1}: ${LV[lv].name}`; $("mre").disabled = !hist.length; $("mskip").disabled = lv >= LV.length - 1; }
+  function pause() { if (openSheet() === "end") return; if (back.includes("end")) return close(); if (openSheet()) return shut(), menus(); if (!$("title").hidden) return; if (sel) return pick(sel); show("menu"); $("mlv").textContent = `Mine ${LV[lv].mine + 1}, level ${lv % PER + 1}: ${LV[lv].name}`; $("mre").disabled = !hist.length; $("mskip").disabled = lv >= LV.length - 1; }
 
   // ---------- title picture ----------
   const TITLE = { map: ["##########", "#........#", "#........#", "#........#", "#........#", "##########", "##########"], beam: [1.2, 8.4, 0, 4], eggs: [] };
@@ -548,7 +549,8 @@
     const floor = wide ? 5 : 4.35, gap = wide ? innerWidth / innerHeight > 1.3 ? 1.75 : 1.1 : .62;
     const put = (a, cx) => { c.setTransform(tk * tz, 0, 0, tk * tz, tx + tk * cx, ty + tk * floor); a.x = -.5; a.y = -1; A.draw(c, a, t, false, still()); };
     if (!still() && t % 11 > 9.6) { if (tg.do !== "burp") acting(tg, "burp", 1.4); tm.do = "whoa"; } else { tg.do = "idle"; tm.do = "idle"; }
-    put(tm, 5 - gap * tz); put(tg, 5 + gap * tz * .85); c.setTransform(1, 0, 0, 1, 0, 0);
+    const room = $("tc").width / (2 * tk * tz); // half the screen, in puppets: nobody gets cut off on a squarer one
+    put(tm, 5 - Math.min(gap, room - .78) * tz); put(tg, 5 + Math.min(gap * .85, room - .95) * tz); c.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   // ---------- the opening cartoon: how the goat got you both stuck. No reading needed. ----------
@@ -627,9 +629,10 @@
       mute: { keys: ["KeyM"], pad: [], label: "Sound on or off", touch: "In Settings" }, help: { keys: ["KeyH", "Slash"], pad: [8], label: "How to play", touch: "In the menu" }, pause: { keys: ["Escape", "KeyP"], pad: [9], label: "Menu", touch: "Tap Menu" },
       one: { keys: ["Digit1", "Numpad1"], pad: [] }, two: { keys: ["Digit2", "Numpad2"], pad: [] }, three: { keys: ["Digit3", "Numpad3"], pad: [] }, four: { keys: ["Digit4", "Numpad4"], pad: [] },
     },
-    onPauseKey: pause, onMenuBack: () => { if (openSheet()) close(); },
+    onPauseKey: pause, onMenuBack: () => { if (openSheet() === "end") toTitle(); else if (openSheet()) close(); },
   });
   const hold = {}, aimed = {};
+  let spent = false; // the press that closed a menu or started a level does nothing else until you let go
   function press(p) { // Enter presses a menu's main button even when nothing has the focus yet
     const box = openSheet() ? $(openSheet()) : $("title").hidden ? $("win") : $("title"), b = box.querySelector("[data-ml-default]");
     if (p("confirm") && b && input.device() === "keyboard" && document.activeElement === document.body) b.click();
@@ -640,6 +643,8 @@
     if (p("mute")) { set.set({ sound: !set.get().sound }); if ($("title").hidden && !openSheet()) msg(set.get().sound ? "Sound on." : "Sound off."); }
     if (openSheet() || !$("title").hidden) { if (p("help") && !openSheet()) help(); else press(p); return; }
     if (!$("win").hidden) return press(p);
+    if (spent && ["confirm", "undo"].some((a) => p(a) || input.down(a))) return;
+    spent = false;
     if (p("help")) return help();
     const onBtn = document.activeElement && document.activeElement.matches("#g button") && input.device() === "keyboard";
     for (const [a, dx, dy] of [["left", -1, 0], ["right", 1, 0], ["up", 0, -1], ["down", 0, 1]]) {
@@ -671,7 +676,7 @@
   on("mskip", () => { data.open = Math.max(data.open, lv + 1); start(lv + 1); msg("Skipped. The goat won’t tell anyone."); }); on("mlev", () => { levels(); }); on("mhelp", help); on("mset", () => show("settings")); on("mquit", toTitle); on("mre", () => { shut(); restart(); menus(); });
   on("nope", () => {
     if (++dared < NOPE.length) { nope(); return dared === 1 ? snd.baa() : snd.rumble(); }
-    dared = 0; data.open = LV.length - 1; save(); levelTiles(MINES.indexOf($("lmine").textContent)); nope(); snd.munch(); snd.burp();
+    dared = 0; data.open = LV.length - 1; data.story = true; save(); levelTiles(MINES.indexOf($("lmine").textContent)); nope(); snd.munch(); snd.burp();
     $("noped").textContent = "You pressed it. The goat ate all the locks, so every level is open.";
     $("tiles").children[0].focus({ preventScroll: true });
   });

@@ -6,7 +6,7 @@
   let ac, out;
   function wake() {
     if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); const g = ac.createGain(); wake.gain = g; out.connect(g).connect(ac.destination); level(); unpack(); } catch (e) { ac = null; }
-    if (ac && ac.state === "suspended") ac.resume();
+    if (ac && ac.state !== "running") ac.resume().catch(() => {}); // Safari also says "interrupted", after a call
   }
   // Recordings: one MP3 holds them all, and GI.CLIPS.at says where each one starts and how long it lasts.
   let tape, last = {};
