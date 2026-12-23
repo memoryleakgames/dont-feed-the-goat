@@ -2,7 +2,7 @@
  *
  * Board cells: ' ' open, 'd' dirt, 'r' rock, '#' the mine wall (never breaks), 'l' lava, 'c' cooled lava,
  * 'g' goat gas, 'X' the way out. Mine 2: 'i' ice (only heat melts it), 'o' a loose boulder, 'O' the same boulder
- * stuck in place with gum, 'b' a bubble to bounce on. Mine 3: 'm' a metal crate, 'h' a hanging rope. Boards are 10 wide and 7 tall, counting the outer wall.
+ * stuck in place with gum, 'b' a bubble to bounce on. Mine 3: 'm' a metal crate, 'h' a hanging rope. Mine 4: 'w' a portable hole. Boards are 10 wide and 7 tall, counting the outer wall.
  *
  * GI.rules.act(state, action) returns { S, ev } (the new state and a list of things to animate), or null when the
  * action isn't allowed. States are never changed in place, which is what makes undo free.
@@ -15,7 +15,7 @@
 
   function idx(x, y) { return y * W + x; }
   function inb(x, y) { return x >= 0 && y >= 0 && x < W && y < H; }
-  function open(c) { return c === " " || c === "g" || c === "X" || c === "b" || c === "h"; }
+  function open(c) { return c === " " || c === "w" || c === "g" || c === "X" || c === "b" || c === "h"; }
   function breaks(c) { return c === "d" || c === "r" || c === "c" || c === "o" || c === "O"; }
   function solid(c) { return breaks(c) || c === "#" || c === "i" || c === "m"; }
   function at(S, x, y) { return inb(x, y) ? S.g[idx(x, y)] : "#"; }
@@ -33,7 +33,7 @@
       g.push(c === "." ? " " : c);
     }
     return {
-      g: g, m: m, k: k, ex: ex, f: L.face || 1, inv: Object.assign({ pick: 0, dyn: 0, beans: 0, water: 0, hot: 0, gum: 0, mag: 0, rope: 0 }, L.items),
+      g: g, m: m, k: k, ex: ex, f: L.face || 1, inv: Object.assign({ pick: 0, dyn: 0, beans: 0, water: 0, hot: 0, gum: 0, mag: 0, rope: 0, soda: 0, hole: 0 }, L.items),
       belly: [], full: false, // full: you ate the beans and are ready to toot
       au: au, wait: 0, got: false, // the nugget: where it is, turns left inside the goat, in your pocket
       won: false, lost: null, flat: false, // lost: who came to grief; flat: under a boulder, not in lava
@@ -93,7 +93,7 @@
   function way(prev, to) { var o = [], c = to; while (c) { o.unshift(c); c = prev.get(idx(c[0], c[1])); } return o; }
 
   // ---------- the goat's belly ----------
-  var MIX = { dyn: "rocket", hot: "jet", gum: "balloon" }; // what beans turn into when they share a stomach
+  var MIX = { dyn: "rocket", hot: "jet", gum: "balloon", soda: "both", hole: "cannon" }; // what beans turn into when they share a stomach
   function mixes(b) { return b.length === 2 && b[0] !== b[1] && (b[0] === "beans" ? MIX[b[1]] : b[1] === "beans" && MIX[b[0]]) || false; }
   function ordered(b) { return b.length === 2 && b[0] !== b[1] && !mixes(b); }
   function near(S) { return Math.max(Math.abs(S.m[0] - S.k[0]), Math.abs(S.m[1] - S.k[1])) <= 1; }
@@ -214,6 +214,40 @@
     return o;
   }
 
+  // ---------- pushing things along ----------
+  function slide(S, x, y, d) { // where a sprayed boulder or crate ends up: the first gap, or the first thing in its way
+    var c = at(S, x, y), u = x;
+    if (c !== "o" && c !== "m") return null;
+    for (;;) {
+      var n = at(S, u + d, y);
+      if (n === "l") { u += d; break; }
+      if (!open(n) || n === "X" || same(S.k, [u + d, y])) break;
+      u += d;
+      if (!solid(at(S, u, y + 1))) break;
+    }
+    return u === x ? null : [u, y];
+  }
+  function blow(S, x, y, f, ev) { // everything loose in the row flies off, over any gap, until something stops it
+    var line = [], things = [], taken = new Set(), i, c;
+    for (i = x + f; inb(i, y); i += f) {
+      c = at(S, i, y);
+      if (c === "l" || (solid(c) && c !== "o" && c !== "m")) break;
+      line.push(i);
+      if (c === "o" || c === "m") things.push({ c: c, x: i });
+      if (S.au && !S.got && same(S.au, [i, y])) things.push({ c: "gold", x: i });
+      if (same(S.m, [i, y])) things.push({ c: "you", x: i });
+    }
+    things.forEach(function (t) { if (t.c === "o" || t.c === "m") S.g[idx(t.x, y)] = " "; });
+    things.reverse().forEach(function (t) {
+      var j = line.indexOf(t.x), big = t.c === "o" || t.c === "m";
+      while (j + 1 < line.length && !taken.has(line[j + 1]) && !(big && at(S, line[j + 1], y) === "X")) j++;
+      taken.add(line[j]); t.to = line[j];
+      if (big) S.g[idx(t.to, y)] = t.c; else if (t.c === "you") S.m = [t.to, y]; else S.au = [t.to, y];
+    });
+    ev.push({ t: "blow", f: f, n: line.length, moved: things.map(function (t) { return { c: t.c, from: [t.x, y], to: [t.to, y] }; }), g: S.g.slice() });
+    things.forEach(function (t) { if (t.c === "you") { var p = []; for (var k = t.x; k !== t.to + f; k += f) p.push([k, y]); pocket(S, ev, p, "m"); } });
+  }
+
   // ---------- what you can do by hand ----------
   function targets(S, it) {
     var x = S.m[0], y = S.m[1], o = [];
@@ -230,6 +264,14 @@
         for (var u = x + d; open(at(S, u, y)) && !same(S.k, [u, y]); u += d);
         if (at(S, u, y) === "m" && Math.abs(u - x) > 1) o.push([u, y]);
       });
+      return o;
+    }
+    if (it === "soda") {
+      [-1, 1].forEach(function (d) { if (slide(S, x + d, y, d)) o.push([x + d, y]); });
+      return o;
+    }
+    if (it === "hole") { // a wall beside you or the floor under you, but never the outside of the mine
+      [[x - 1, y], [x + 1, y], [x, y + 1]].forEach(function (q) { if (q[0] > 0 && q[0] < W - 1 && q[1] < H - 1 && solid(at(S, q[0], q[1]))) o.push(q); });
       return o;
     }
     if (it === "rope") {
@@ -294,6 +336,20 @@
       }
       ev.push({ t: "fire", cells: fl, g: S.g.slice() });
       if (gas.length) blast(S, ev, gas);
+      return;
+    }
+    if (it === "soda") { blow(S, x, y, f, ev); return; }
+    if (it === "both") { blow(S, x, y, f, ev); blow(S, x, y, -f, ev); return; }
+    if (it === "hole" || it === "cannon") { // in at the front, out at the back, no matter how much rock is behind it
+      var in1 = null, w = null, out = null;
+      in1 = x + f; c = at(S, in1, y);
+      if (same(S.m, [in1, y])) w = "you"; else if (c === "o" || c === "m") w = c; else if (S.au && !S.got && same(S.au, [in1, y])) w = "gold";
+      for (i = x - f; w && i > 0 && i < W - 1; i -= f) { c = at(S, i, y); if (w !== "you" && same(S.m, [i, y])) continue; if (c === "l" || (open(c) && !(c === "X" && w !== "you"))) { out = i; break; } }
+      if (out === null) { ev.push({ t: "hic", g: S.g.slice() }); return; }
+      if (it === "cannon") while (at(S, out, y) !== "l" && open(at(S, out - f, y)) && !(w !== "you" && same(S.m, [out - f, y])) && !(at(S, out - f, y) === "X" && w !== "you")) out -= f;
+      if (w === "you") S.m = [out, y]; else if (w === "gold") S.au = [out, y]; else { S.g[idx(in1, y)] = " "; S.g[idx(out, y)] = at(S, out, y) === "l" ? "c" : w; }
+      ev.push({ t: "through", c: w, from: [in1, y], to: [out, y], shot: it === "cannon", g: S.g.slice() });
+      if (w === "you") pocket(S, ev, [S.m], "m");
       return;
     }
     if (it === "gum") {
@@ -420,6 +476,8 @@
       if (a.it === "hot") { S.g[idx(x, y)] = " "; ev.push({ t: "melt", p: a.p, g: S.g.slice() }); }
       if (a.it === "gum") { S.g[idx(x, y)] = "O"; ev.push({ t: "stuck", p: a.p, g: S.g.slice() }); }
       if (a.it === "mag") { var to = S.m[0] + (x > S.m[0] ? 1 : -1); S.g[idx(x, y)] = " "; S.g[idx(to, y)] = "m"; ev.push({ t: "pull", from: a.p, to: [to, y], g: S.g.slice() }); }
+      if (a.it === "soda") { var sd = x > S.m[0] ? 1 : -1, st = slide(S, x, y, sd), sc = at(S, x, y); S.g[idx(x, y)] = " "; S.g[idx(st[0], y)] = at(S, st[0], y) === "l" ? "c" : sc; ev.push({ t: "spray", c: sc, from: a.p, to: st, g: S.g.slice() }); }
+      if (a.it === "hole") { S.g[idx(x, y)] = "w"; ev.push({ t: "hole", p: a.p, g: S.g.slice() }); }
       if (a.it === "rope") { for (var ry = y; open(at(S, x, ry)); ry++) if (at(S, x, ry) !== "X") S.g[idx(x, ry)] = "h"; ev.push({ t: "rope", p: a.p, g: S.g.slice() }); }
       if (a.it === "beans") { ev.push({ t: "boost", from: S.m, to: a.p }); S.m = a.p; pocket(S, ev, [a.p], "m"); }
       if (a.it === "water") { pool(S, x, y, 3).forEach(function (n) { S.g[idx(n[0], n[1])] = "c"; }); ev.push({ t: "splash", p: a.p }, { t: "cool", at: a.p, g: S.g.slice() }); }
