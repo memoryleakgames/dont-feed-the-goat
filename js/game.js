@@ -160,7 +160,16 @@
   function tween(s, f) {
     if (fast) { f(1); return Promise.resolve(); }
     const id = run, t0 = now();
-    return new Promise((r) => { const go = () => { if (id !== run) return; const u = Math.min(1, (now() - t0) / s); f(u); u < 1 ? requestAnimationFrame(go) : r(); }; go(); });
+    return new Promise((r) => { const go = () => { if (id !== run) return; const u = Math.min(1, (now() - t0) / s); f(u); touch(); u < 1 ? requestAnimationFrame(go) : r(); }; go(); });
+  }
+  // The rules say after a move that its gold was picked up. Here it goes the moment you or the goat reach it.
+  function touch() {
+    const e = V.next, a = e && (e.t === "gold" ? V.m : V.k);
+    if (e && V.au && Math.abs(a.x - V.au[0]) < .45 && Math.abs(a.y - V.au[1]) < .6) { V.next = null; take(e.t); }
+  }
+  function take(t) {
+    const [x, y] = V.au; V.au = null;
+    if (t === "gold") { snd.gold(); FX.say("gold!", x + .5, y - .2, "#ffe06a"); } else { V.wait = 3; snd.gulp(); FX.say("gulp", x + .5, y - .2, "#ffe06a"); }
   }
   async function movePath(a, path, fall) {
     const id = run;
@@ -181,8 +190,9 @@
   async function play(ev) {
     const id = run, m = V.m, k = V.k, alive = () => id === run, wait = (s) => new Promise((r) => setTimeout(() => { if (alive()) r(); }, fast ? 0 : s * 1000)), grid = (g) => { V.g = g; dirty = true; };
     const look = (p) => { if (p[0] !== m.x) m.f = p[0] > m.x ? 1 : -1; };
-    for (const e of ev) {
+    for (const [i, e] of ev.entries()) {
       if (!alive()) return;
+      const late = V.next, soon = ev[i + 1]; V.next = soon && (soon.t === "gold" || soon.t === "gulp") ? soon : null;
       const kp = [k.x, k.y];
       switch (e.t) {
         case "move": closeUp(null, false); await movePath(e.who === "m" ? m : k, e.path, e.fall); break;
@@ -356,8 +366,8 @@
           const a = e.who === "m" ? m : k; snd.singe(e.who); a.crispy = true; acting(a, "crispy", 1); a.air = true; FX.say("HOT HOT HOT!", a.x + .5, a.y - .4, "#ff8a4a", 1.1); const y = a.y; FX.smoke(a, 2.5);
           await tween(.75, (u) => { a.y = y - Math.abs(Math.sin(u * Math.PI * 2)) * (1.1 - u * .6) - .55 * u; }); break;
         }
-        case "gold": V.au = null; snd.gold(); FX.say("gold!", m.x + .5, m.y - .2, "#ffe06a"); await wait(.25); break;
-        case "gulp": V.au = null; V.wait = 3; acting(k, "gulp", .6); snd.gulp(); FX.say("gulp", k.x + .5, k.y - .2, "#ffe06a"); await wait(.65); k.do = "idle"; break;
+        case "gold": if (late) { take("gold"); await wait(.25); } break; // not picked up on the way
+        case "gulp": if (late) { take("gulp"); acting(k, "gulp", .6); await wait(.65); k.do = "idle"; } break;
         case "goldfall": { const [x0, y0] = e.from; V.au = [x0, y0]; await tween(.12 * Math.sqrt(e.to[1] - y0) + .06, (u) => { V.au = [x0, y0 + (e.to[1] - y0) * u * u]; }); snd.put(); break; }
         case "rumble": V.wait = e.n; snd.rumble(); await wait(.15); break;
         case "plop": V.wait = 0; acting(k, "fart", .8); await wait(.35); if (!alive()) return; snd.plop(); V.au = e.to.slice(); FX.say("plop", k.x + .5, k.y - .2, "#ffe06a"); await wait(.45); k.do = "idle"; break;
